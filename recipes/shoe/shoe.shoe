@@ -16,8 +16,7 @@
 ## @license MIT
 ## @link    https://github.com/TangoMan75/shoe
 ## @update  https://raw.githubusercontent.com/TangoMan75/shoe/refs/heads/main/build/shoe.sh
-## @assumes NO_COLOR TERM
-## @assumes NO_COLOR TERM
+## @assumes NO_COLOR TERM ZSH_VERSION
 
 #--------------------------------------------------
 # Place your constants after this line

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,7 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+repository_root="$(cd ../../.. && pwd)"
 src_file="${repository_root}/src/shell/git/_get_latest_release.sh"
 colors_dir="${repository_root}/src/shell/colors"
 
@@ -48,7 +48,7 @@ setup() {
     # create a stub curl executable (shell functions fail the [ -x ] check in _get_latest_release)
     STUB_DIR=$(mktemp -d)
     cat > "${STUB_DIR}/curl" <<'EOF'
-#!/bin/bash
+#!/bin/sh
 if [ -n "${FAKE_CURL_TAG:-}" ]; then
     printf '{"tag_name": "%s"}' "${FAKE_CURL_TAG}"
 fi

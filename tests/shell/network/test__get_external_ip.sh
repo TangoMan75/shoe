@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,9 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/network/_get_external_ip.sh"
+. "../../../src/shell/network/_get_external_ip.sh"
+
+. "../../helper/_stub_path.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -41,6 +43,7 @@ _echo_error() { printf '%s' "$1"; }
 setup() {
     __old_path__="${PATH}"
     __tmp_dir__="$(mktemp -d)"
+    _stub_path "${__tmp_dir__}"
 }
 
 teardown() {

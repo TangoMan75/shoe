@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,13 +28,13 @@
 
 src_file="../../../src/shell/reflexion/_print_synopsis.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 
@@ -67,7 +67,7 @@ test_print_synopsis_fails_with_missing_annotations() {
 }
 
 test_print_synopsis_fails_with_too_many_arguments() {
-    assert_fails "_print_synopsis _foobar "${classic_fixture}" true extra"
+    assert_fails "_print_synopsis _foobar '${classic_fixture}' true extra"
     assert_equals "_print_synopsis: too many arguments (4)\n" "$(_print_synopsis _foobar "${classic_fixture}" true extra)"
 }
 

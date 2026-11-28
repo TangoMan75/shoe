@@ -42,7 +42,7 @@ _pull_apk() {
         return 1
     fi
 
-    set -- "$1" "${__remote_path__}" "$(realpath -- "$2")"
+    set -- "$1" "${__remote_path__}" "$(realpath "$2")"
 
     _echo_info "adb pull \"$2\" \"$3/$1.apk\"\n"
     if ! adb pull "$2" "$3/$1.apk"; then

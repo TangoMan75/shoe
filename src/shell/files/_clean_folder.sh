@@ -20,7 +20,7 @@ _clean_folder() {
         return 1
     fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     _echo_info "find \"$1\" -type d -name \"__MACOSX\" -exec rm -rf '{}' +\n"
     find "$1" -type d -name "__MACOSX" -exec rm -rf {} +

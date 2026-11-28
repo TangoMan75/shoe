@@ -18,7 +18,7 @@ _set_completion_autoload() {
     if [ ! -f "$1" ]; then _echo_error "_set_completion_autoload: \"$1\" file not found\n"; return 1; fi
     if [ ! -f "$2" ]; then _echo_error "_set_completion_autoload: \"$2\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$(realpath -- "$2")" "${3:-"$(basename "$2" .sh)"}"
+    set -- "$(realpath "$1")" "$(realpath "$2")" "${3:-"$(basename "$2" .sh)"}"
 
     # declare inner function
     __set_completion_autoload() {

@@ -21,7 +21,7 @@ _get_function_parameters() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_function_parameters: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     printf '%s\n' "$(_get_function_shoedoc "$1" "$2")" | awk '
         BEGIN {

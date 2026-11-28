@@ -13,7 +13,7 @@ _download() {
     if [ -z "$1" ]; then _echo_error '_download: some mandatory parameter is missing\n'; return 1; fi
     if [ $# -gt 2 ]; then _echo_error "_download: too many arguments ($#)\n"; return 1; fi
 
-    # Without a destination the download used to land on "$0", that is on
+    # Without a destination the download used to land on "${__script__:-$0}", that is on
     # the running script itself.
     if [ -z "$2" ]; then
         _echo_error '_download: some mandatory parameter is missing\n'

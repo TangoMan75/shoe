@@ -20,7 +20,7 @@ _print_usage() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_usage: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-}"
+    set -- "$(realpath "$1")" "${2:-}"
 
     _echo_warning 'Usage:\n'
     if [ -z "$2" ]; then

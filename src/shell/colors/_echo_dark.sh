@@ -12,6 +12,8 @@ _echo_dark() {
     # If you are printing the reset after a newline the terminal will "bleed" the last background color used into the next empty space or line
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_DARK}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_DARK}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 

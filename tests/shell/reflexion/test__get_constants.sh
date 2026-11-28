@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,25 +28,25 @@
 
 src_file="../../../src/shell/reflexion/_get_constants.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 
 test_get_constants_returns_public_constants() {
     actual="$(_get_constants "../../../tests/fixtures/reflexion_test.sh")"
-    expected=$'PUBLIC_CONSTANT\nANOTHER_PUBLIC'
+    expected=$(printf '%b' 'PUBLIC_CONSTANT\nANOTHER_PUBLIC')
     assert_equals "${expected}" "${actual}"
 }
 
 test_get_constants_returns_all_constants_when_private_true() {
     actual="$(_get_constants "../../../tests/fixtures/reflexion_test.sh" "true")"
-    expected=$'PUBLIC_CONSTANT\nANOTHER_PUBLIC\n_PRIVATE_CONSTANT'
+    expected=$(printf '%b' 'PUBLIC_CONSTANT\nANOTHER_PUBLIC\n_PRIVATE_CONSTANT')
     assert_equals "${expected}" "${actual}"
 }
 

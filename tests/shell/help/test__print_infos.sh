@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,9 +28,9 @@
 
 src_file="../../../src/shell/help/_print_infos.sh"
 
-source "${src_file}"
-source "../../../src/shell/shoedoc/_get_script_shoedoc.sh"
-source "../../../src/shell/shoedoc/_get_shoedoc_tag.sh"
+. "${src_file}"
+. "../../../src/shell/shoedoc/_get_script_shoedoc.sh"
+. "../../../src/shell/shoedoc/_get_shoedoc_tag.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -38,14 +38,14 @@ source "../../../src/shell/shoedoc/_get_shoedoc_tag.sh"
 
 _echo_error() { printf '%s' "$1"; }
 _echo_primary() {
-    printf '%*s' "${2:-0}" ''
+    if [ "${2:-0}" -gt 0 ]; then printf "%${2}s" ''; fi
     printf '%b' "$1"
 }
 _echo_success() {
-    printf '%*s' "${2:-0}" ''
+    if [ "${2:-0}" -gt 0 ]; then printf "%${2}s" ''; fi
     printf '%b' "$1"
     __padding__=$((${3:-0}-${#1}))
-    if [ "${__padding__}" -gt 0 ]; then printf '%*s' "${__padding__}" ''; fi
+    if [ "${__padding__}" -gt 0 ]; then printf "%${__padding__}s" ''; fi
 }
 _echo_warning() { printf '%b' "$1"; }
 
@@ -53,7 +53,7 @@ _echo_warning() { printf '%b' "$1"; }
 
 test_print_infos_should_print_author_version_and_link() {
     actual="$(_print_infos "../../../tests/fixtures/reflexion_test.sh")"
-    expected="$(printf 'Infos:\n  author  \"Matthias Morin\" <mat@tangoman.io>\n  version 0.1.0\n  link    https://github.com/TangoMan75/shoe\n\n')"
+    expected="$(printf 'Infos:\n  author  "Matthias Morin" <mat@tangoman.io>\n  version 0.1.0\n  link    https://github.com/TangoMan75/shoe\n\n')"
     assert_equals "${expected}" "${actual}"
 }
 

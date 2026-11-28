@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,9 +28,9 @@
 
 src_file="../../../src/shell/install/_set_completion_autoload.sh"
 
-source "../../../src/shell/compatibility/_sed_i.sh"
-source "../../../src/shell/strings/_collapse_blank_lines.sh"
-source "${src_file}"
+. "../../../src/shell/compatibility/_sed_i.sh"
+. "../../../src/shell/strings/_collapse_blank_lines.sh"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions

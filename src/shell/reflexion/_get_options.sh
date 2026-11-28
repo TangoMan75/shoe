@@ -13,7 +13,7 @@ _get_options() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_options: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     awk -F '=' -v GET_PRIVATE_ONLY="$2" \
     '/^[a-zA-Z0-9_]+=.+$/ {

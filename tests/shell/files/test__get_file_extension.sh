@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,7 +28,7 @@
 
 src_file="../../../src/shell/files/_get_file_extension.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions

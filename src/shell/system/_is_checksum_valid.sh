@@ -16,7 +16,7 @@ _is_checksum_valid() {
 
     if [ ! -f "$1" ]; then _echo_error "_is_checksum_valid: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     # Compare the full digest: `grep -q "$2"` would accept a truncated
     # checksum, a regular expression or any substring of the hash.

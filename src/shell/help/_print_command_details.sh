@@ -24,7 +24,7 @@ _print_command_details() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_command_details: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2" "$3"
+    set -- "$(realpath "$1")" "$2" "$3"
 
     _echo_primary "$(_get_shoedoc_title "$3")\n\n"
 

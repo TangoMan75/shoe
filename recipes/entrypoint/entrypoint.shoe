@@ -10,7 +10,7 @@
 ## @version 0.1.0
 ## @license MIT
 ## @link    https://github.com/TangoMan75/shoe
-## @assumes NO_COLOR TERM
+## @assumes NO_COLOR TERM ZSH_VERSION
 
 #--------------------------------------------------
 # Place your constants after this line

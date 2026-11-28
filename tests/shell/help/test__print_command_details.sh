@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,17 +28,17 @@
 
 src_file="../../../src/shell/help/_print_command_details.sh"
 
-source "${src_file}"
-source "../../../src/shell/shoedoc/_get_shoedoc_description.sh"
-source "../../../src/shell/shoedoc/_get_shoedoc_tag.sh"
-source "../../../src/shell/shoedoc/_get_shoedoc_title.sh"
+. "${src_file}"
+. "../../../src/shell/shoedoc/_get_shoedoc_description.sh"
+. "../../../src/shell/shoedoc/_get_shoedoc_tag.sh"
+. "../../../src/shell/shoedoc/_get_shoedoc_title.sh"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
 _echo_error() { printf '%s' "$1"; }
-_echo_primary() { printf '%*s' "${2:-0}" ''; printf '%b' "$1"; }
+_echo_primary() { if [ "${2:-0}" -gt 0 ]; then printf "%${2}s" ''; fi; printf '%b' "$1"; }
 _echo_warning() { printf '%b' "$1"; }
 _get_flags() { printf 'verbose\n'; }
 _get_options() { printf 'store\n'; }
@@ -137,11 +137,11 @@ test_should_fail_with_missing_annotations() {
 }
 
 test_should_fail_with_nonexistent_file() {
-    assert_fails "_print_command_details 'nonexistent.sh' hello "${fixture}""
+    assert_fails "_print_command_details 'nonexistent.sh' hello '${fixture}'"
 }
 
 test_should_fail_with_too_many_arguments() {
-    assert_fails "_print_command_details "${script_path}" hello "${fixture}" extra"
+    assert_fails "_print_command_details '${script_path}' hello '${fixture}' extra"
     assert_equals "_print_command_details: too many arguments (4)\n" "$(_print_command_details "${script_path}" hello "${fixture}" extra)"
 }
 

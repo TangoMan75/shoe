@@ -4,6 +4,12 @@
 
 set -e
 
+# Keep the invoked script path: some shells (zsh) change $0 inside functions.
+__script__="${__script__:-$0}"
+
+# zsh applies its own defaults to sh scripts: restore POSIX sh behaviour.
+if [ -n "${ZSH_VERSION:-}" ]; then emulate -R sh; set -e; fi
+
 # This script is based on TangoMan Shoe Shell Microframework
 #
 # This file is distributed under to the MIT license.
@@ -41,7 +47,7 @@ set -e
 ## @version 0.1.0
 ## @license MIT
 ## @link    https://github.com/TangoMan75/shoe
-## @assumes NO_COLOR TERM
+## @assumes NO_COLOR TERM ZSH_VERSION
 
 #--------------------------------------------------
 # Place your constants after this line
@@ -479,7 +485,9 @@ fi
 _echo_danger() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_DANGER}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_DANGER}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print dark text with optional indentation and padding
@@ -494,7 +502,9 @@ _echo_dark() {
     # If you are printing the reset after a newline the terminal will "bleed" the last background color used into the next empty space or line
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_DARK}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_DARK}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print error message to STDERR, prefixed with "error: "
@@ -518,7 +528,9 @@ _echo_error() {
 _echo_info() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_INFO}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_INFO}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print light text with optional indentation and padding
@@ -533,7 +545,9 @@ _echo_light() {
     # If you are printing the reset after a newline the terminal will "bleed" the last background color used into the next empty space or line
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_LIGHT}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_LIGHT}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print muted text with optional indentation and padding
@@ -547,7 +561,9 @@ _echo_light() {
 _echo_muted() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_MUTED}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_MUTED}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print primary text with optional indentation and padding
@@ -564,7 +580,9 @@ _echo_primary() {
 
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_PRIMARY}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_PRIMARY}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print secondary text with optional indentation and padding
@@ -578,7 +596,9 @@ _echo_primary() {
 _echo_secondary() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_SECONDARY}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_SECONDARY}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print success text with optional indentation and padding
@@ -592,7 +612,9 @@ _echo_secondary() {
 _echo_success() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_SUCCESS}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_SUCCESS}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print warning text with optional indentation and padding
@@ -606,7 +628,9 @@ _echo_success() {
 _echo_warning() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_WARNING}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_WARNING}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Edit a file in place with the system sed
@@ -681,7 +705,7 @@ _generate_doc() {
     if [ -n "$2" ] && [ ! -d "$2" ]; then _echo_error "_generate_doc: \"$2\" folder not found\n"; return 1; fi
 
     # set default values
-    set -- "$(realpath -- "$1")" "${2:-"$(realpath -- "$(dirname "$1")")"}" "${3:-"$(basename "$1" .sh).md"}" "${4:-false}"
+    set -- "$(realpath "$1")" "${2:-"$(realpath "$(dirname "$1")")"}" "${3:-"$(basename "$1" .sh).md"}" "${4:-false}"
 
     # check valid input file type
     case "$1" in
@@ -909,8 +933,9 @@ _generate_doc() {
 ##
 ## @namespace src/shell/documentation
 ## @depends src/shell/documentation/_generate_doc.sh
+## @assumes __script__
 generate_doc() {
-    _generate_doc "$0"
+    _generate_doc "${__script__:-$0}"
 }
 
 ##################################################
@@ -947,7 +972,7 @@ _help() {
 
     if [ ! -f "$1" ]; then _echo_error "_help: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     if [ -z "$2" ]; then
         __padding__=$(_get_padding "$1")
@@ -992,10 +1017,11 @@ _help() {
 ## @depends src/shell/colors/_echo_error.sh
 ## @depends src/shell/help/_help.sh
 ## @param {str} <COMMAND_NAME> The command name to print detailed help for.
+## @assumes __script__
 help() {
     if [ $# -gt 1 ]; then _echo_error "help: too many arguments ($#)\n"; return 1; fi
 
-    _help "$0" "$1"
+    _help "${__script__:-$0}" "$1"
 }
 
 ## Print detailed help for a given command
@@ -1022,7 +1048,7 @@ _print_command_details() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_command_details: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2" "$3"
+    set -- "$(realpath "$1")" "$2" "$3"
 
     _echo_primary "$(_get_shoedoc_title "$3")\n\n"
 
@@ -1091,7 +1117,7 @@ _print_commands() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_commands: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-12}"
+    set -- "$(realpath "$1")" "${2:-12}"
 
     _echo_warning 'Commands:\n'
     awk -v WARNING="${_WARNING}" -v SUCCESS="${_SUCCESS}" -v PRIMARY="${_PRIMARY}" \
@@ -1125,7 +1151,7 @@ _print_constants() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_constants: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-12}"
+    set -- "$(realpath "$1")" "${2:-12}"
 
     _echo_warning 'Constants:\n'
     awk -F '=' -v SUCCESS="${_SUCCESS}" -v PRIMARY="${_PRIMARY}" -v INFO="${_INFO}" -v WARNING="${_WARNING}" -v EOL="${_EOL}" \
@@ -1189,7 +1215,7 @@ _print_flags() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_flags: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" $((${2:-12}-2)) "${3:-}"
+    set -- "$(realpath "$1")" $((${2:-12}-2)) "${3:-}"
 
     __separator__=$(printf '\037')
     __global_flags__=$(_get_flags "$1")
@@ -1245,7 +1271,13 @@ _print_flags() {
             esac
             __short__="${__short__:-${__name__%"${__name__#?}"}}"
             __long__="${__long__:-${__name__}}"
-            _echo_success "$(printf '  -%s, --%-*s' "${__short__}" "$2" "${__long__}")"
+            if [ "$2" -gt 0 ]; then
+                _echo_success "$(printf "  -%s, --%-${2}s" \
+                    "${__short__}" "${__long__}")"
+            else
+                _echo_success "$(printf '  -%s, --%s' \
+                    "${__short__}" "${__long__}")"
+            fi
             _echo_primary " ${__description__}\n"
         done <<EOF
 ${__records__}
@@ -1272,7 +1304,7 @@ _print_infos() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_infos: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     __annotations__=$(_get_script_shoedoc "$1")
 
@@ -1306,7 +1338,7 @@ _print_options() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_options: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" $((${2:-12}-2)) "${3:-}"
+    set -- "$(realpath "$1")" $((${2:-12}-2)) "${3:-}"
 
     __separator__=$(printf '\037')
     __global_options__=$(_get_options "$1")
@@ -1385,7 +1417,13 @@ _print_options() {
             esac
             __short__="${__short__:-${__name__%"${__name__#?}"}}"
             __long__="${__long__:-${__name__}}"
-            _echo_success "$(printf '  -%s, --%-*s' "${__short__}" "$2" "${__long__}")"
+            if [ "$2" -gt 0 ]; then
+                _echo_success "$(printf "  -%s, --%-${2}s" \
+                    "${__short__}" "${__long__}")"
+            else
+                _echo_success "$(printf '  -%s, --%s' \
+                    "${__short__}" "${__long__}")"
+            fi
             _echo_primary "${__description__}"
             if [ -n "${__constraint__}" ]; then
                 _echo_success "  ${__constraint__}"
@@ -1422,7 +1460,7 @@ _print_usage() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_usage: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-}"
+    set -- "$(realpath "$1")" "${2:-}"
 
     _echo_warning 'Usage:\n'
     if [ -z "$2" ]; then
@@ -1537,7 +1575,7 @@ _copy_install() {
 
     if [ ! -f "$1" ]; then _echo_error "_copy_install: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is used as a path component under the installation
     # folder, and the command runs through sudo: refuse anything that
@@ -1575,7 +1613,7 @@ _generate_autocomplete() {
 
     if [ ! -f "$1" ]; then _echo_error "_generate_autocomplete: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias names the completion file created next to the script:
     # refuse anything that could escape that folder.
@@ -1609,7 +1647,7 @@ _generate_global_autocomplete() {
 
     if [ ! -f "$1" ]; then _echo_error "_generate_global_autocomplete: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is a path component used by sudo: refuse traversal.
     _validate_alias "$2" '_generate_global_autocomplete' || return 1
@@ -1630,7 +1668,7 @@ _get_comspec() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_comspec: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk '/^(function *)?[a-zA-Z0-9_]+ *\(\) *\{/ {
         sub("^function ",""); gsub("[ ()]","");
@@ -1667,7 +1705,7 @@ _install() {
 
     if [ ! -f "$1" ]; then _echo_error "_install: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}" "${3:-false}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}" "${3:-false}"
 
     if [ "$3" = true ]; then
         _copy_install "$1" "$2" || return 1
@@ -1713,7 +1751,7 @@ _remove_completion_autoload() {
 
     if [ ! -f "$1" ]; then _echo_error "_remove_completion_autoload: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is literal text: escape the regular expression
     # metacharacters so a dot or a bracket cannot widen the match.
@@ -1733,9 +1771,9 @@ _remove_completion_autoload() {
 ## @namespace src/shell/install
 ## @requires basename
 ## @depends src/shell/install/_install.sh
-## @assumes ALIAS global
+## @assumes ALIAS __script__ global
 self_install() {
-    _install "$0" "${ALIAS:-$(basename "$0" .sh)}" "${global:-false}"
+    _install "${__script__:-$0}" "${ALIAS:-$(basename "${__script__:-$0}" .sh)}" "${global:-false}"
 }
 
 ## Uninstall script from system
@@ -1743,9 +1781,9 @@ self_install() {
 ## @namespace src/shell/install
 ## @requires basename
 ## @depends src/shell/install/_uninstall.sh
-## @assumes ALIAS
+## @assumes ALIAS __script__
 self_uninstall() {
-    _uninstall "$0" "${ALIAS:-$(basename "$0" .sh)}"
+    _uninstall "${__script__:-$0}" "${ALIAS:-$(basename "${__script__:-$0}" .sh)}"
 }
 
 ## Adds an autoload line for completion script to a shell configuration file
@@ -1766,7 +1804,7 @@ _set_completion_autoload() {
     if [ ! -f "$1" ]; then _echo_error "_set_completion_autoload: \"$1\" file not found\n"; return 1; fi
     if [ ! -f "$2" ]; then _echo_error "_set_completion_autoload: \"$2\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$(realpath -- "$2")" "${3:-"$(basename "$2" .sh)"}"
+    set -- "$(realpath "$1")" "$(realpath "$2")" "${3:-"$(basename "$2" .sh)"}"
 
     # declare inner function
     __set_completion_autoload() {
@@ -1809,7 +1847,7 @@ _symlink_install(){
     if [ $# -gt 2 ]; then _echo_error "_symlink_install too many arguments ($#)\n"; return 1; fi
     if [ ! -f "$1" ]; then _echo_error "_symlink_install \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is used as a path component under the installation
     # folder, and the commands run through sudo: refuse anything that
@@ -1851,7 +1889,7 @@ _uninstall() {
     if [ $# -gt 2 ]; then _echo_error "_uninstall: too many arguments ($#)\n"; return 1; fi
     if [ ! -f "$1" ]; then _echo_error "_uninstall: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     _remove_completion_autoload ~/.zshrc "$2"
     _remove_completion_autoload ~/.bashrc "$2"
@@ -1868,7 +1906,7 @@ _uninstall() {
     # regular file, and a file that differs belongs to something else.
     __remove__='false'
     if [ -L "${__installed__}" ]; then
-        if [ "$(realpath -- "${__installed__}" 2>/dev/null)" = "$1" ]; then
+        if [ "$(realpath "${__installed__}" 2>/dev/null)" = "$1" ]; then
             __remove__='true'
         fi
     elif [ -f "${__installed__}" ] && cmp -s "$1" "${__installed__}"; then
@@ -1916,7 +1954,7 @@ _generate_makefile() {
     if [ ! -f "$1" ]; then _echo_error "_generate_makefile: \"$1\" file not found\n"; return 1; fi
     if [ -n "$2" ] && [ ! -d "$2" ]; then _echo_error "_generate_makefile: \"$2\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(realpath -- "$(dirname "$1")")"}" "${3:-"$(basename "$1" .sh).makefile"}"
+    set -- "$(realpath "$1")" "${2:-"$(realpath "$(dirname "$1")")"}" "${3:-"$(basename "$1" .sh).makefile"}"
 
     # check valid input file type
     case "$1" in
@@ -2092,8 +2130,9 @@ EOT
 ##
 ## @namespace src/shell/make
 ## @depends src/shell/make/_generate_makefile.sh
+## @assumes __script__
 generate_makefile() {
-    _generate_makefile "$0"
+    _generate_makefile "${__script__:-$0}"
 }
 
 ## List constants from provided shoe script
@@ -2109,7 +2148,7 @@ _get_constants() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_constants: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     awk -F '=' -v GET_PRIVATE="$2" \
     '/^[A-Z0-9_]+=.+$/ {
@@ -2134,7 +2173,7 @@ _get_constraint() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_constraint: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     awk -F '=' -v NAME="$2" '
     function trim(value) {
@@ -2224,7 +2263,7 @@ _get_flags() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_flags: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk -F '=' '/^[a-zA-Z0-9_]+=false$/ {
         if (substr(PREV,1,3) == "## " && $1 != toupper($1) && substr($0,1,1) != "_") print $1
@@ -2252,7 +2291,7 @@ _get_function_parameters() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_function_parameters: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     printf '%s\n' "$(_get_function_shoedoc "$1" "$2")" | awk '
         BEGIN {
@@ -2390,7 +2429,7 @@ _get_functions_names() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_functions_names: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     # Matches `name() {`, `name(){`, `name()` alone, `name() { ...; }` on
     # one line and `function name {`.
@@ -2420,7 +2459,7 @@ _get_options() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_options: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     awk -F '=' -v GET_PRIVATE_ONLY="$2" \
     '/^[a-zA-Z0-9_]+=.+$/ {
@@ -2444,7 +2483,7 @@ _get_padding() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_padding: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk -F '=' '
         /^[a-zA-Z0-9_]+=.+$/ { MATCH=$1 }       # matches constants, options and flags
@@ -2792,7 +2831,7 @@ _get_function_shoedoc() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_function_shoedoc: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     awk -v FUNCTION_NAME="$2" '
         /^##/ { annotation=annotation$0"\n" }                   # concatenates annotations
@@ -2818,7 +2857,7 @@ _get_script_shoedoc() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_script_shoedoc: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk '
         /^##/ { annotation=annotation$0"\n" }
@@ -2905,7 +2944,7 @@ _collapse_blank_lines() {
     if [ -z "$1" ]; then _echo_error '_collapse_blank_lines: some mandatory parameter is missing\n'; return 1; fi
     if [ $# -gt 1 ]; then _echo_error "_collapse_blank_lines: too many arguments ($#)\n"; return 1; fi
     if [ ! -f "$1" ]; then _echo_error "_collapse_blank_lines: \"$1\" file not found\n"; return 1; fi
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     # The N command reads the next line into the pattern space.
     # The remaining expression checks if the pattern space now consists of two empty lines (^\n$).
@@ -2941,7 +2980,7 @@ _check_installed() {
 ## Find package name for given command
 ##
 ## @namespace src/shell/system
-## @requires echo snap
+## @requires printf snap
 ## @depends src/shell/colors/_echo_error.sh
 ## @param {str} <COMMAND> (required) A string containing the command name to find.
 _get_package_name() {
@@ -2949,9 +2988,9 @@ _get_package_name() {
     if [ $# -gt 1 ]; then _echo_error "_get_package_name: too many arguments ($#)\n"; return 1; fi
 
     # debian packages
-    if [ "$1" = adb ];      then echo android-tools-adb;      return 0; fi
-    if [ "$1" = fastboot ]; then echo android-tools-fastboot; return 0; fi
-    if [ "$1" = snap ];     then echo snapd;                  return 0; fi
+    if [ "$1" = adb ];      then printf '%s\n' android-tools-adb;      return 0; fi
+    if [ "$1" = fastboot ]; then printf '%s\n' android-tools-fastboot; return 0; fi
+    if [ "$1" = snap ];     then printf '%s\n' snapd;                  return 0; fi
 
     for __package__ in \
         ab \
@@ -2968,7 +3007,7 @@ _get_package_name() {
         split-logfile \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo apache2-utils
+            printf '%s\n' apache2-utils
 
             return 0
         fi
@@ -2983,7 +3022,7 @@ _get_package_name() {
         ssltap \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo libnss3-tools
+            printf '%s\n' libnss3-tools
 
             return 0
         fi
@@ -3002,13 +3041,13 @@ _get_package_name() {
         slattach \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo net-tools
+            printf '%s\n' net-tools
 
             return 0
         fi
     done
 
-    echo "$1"
+    printf '%s\n' "$1"
 }
 
 ## Check provided command is installed
@@ -3119,11 +3158,12 @@ _is_valid() {
 ## @depends src/shell/validation/_is_valid.sh
 ## @param {str} <VARIABLE> (required) The variable to validate in the followling format : variable_name=value.
 ## @param {str} <CONSTRAINT> Optional constraint, read from the script when omitted.
+## @assumes __script__
 _validate() {
     if [ -z "$1" ]; then _echo_error '_validate: some mandatory parameter is missing\n'; return 1; fi
     if [ $# -gt 2 ]; then _echo_error "_validate: too many arguments ($#)\n"; return 1; fi
 
-    set -- "$(printf '%s' "$1" | cut -d= -f1)" "$(printf '%s' "$1" | cut -d= -f2-)" "${2:-$(_get_constraint "$0" "$(printf '%s' "$1" | cut -d= -f1)")}"
+    set -- "$(printf '%s' "$1" | cut -d= -f1)" "$(printf '%s' "$1" | cut -d= -f2-)" "${2:-$(_get_constraint "${__script__:-$0}" "$(printf '%s' "$1" | cut -d= -f1)")}"
 
     if ! _is_valid "$2" "$3"; then
         _echo_error "invalid \"$1\", expected \"$3\", \"$2\" given\n"
@@ -3301,10 +3341,11 @@ EOF
 ## @depends src/shell/validation/_check_duplicate_functions.sh
 ## @depends src/shell/validation/_validate.sh
 ## @depends src/shell/validation/_validate_positionals.sh
+## @assumes __script__
 _kernel() {
     # Abort before doing anything when the script declares two functions
     # with the same name: command resolution would silently pick one.
-    _check_duplicate_functions "$0"
+    _check_duplicate_functions "${__script__:-$0}"
 
     # Without any argument there is no command to resolve: run the
     # default hook immediately.
@@ -3317,11 +3358,11 @@ _kernel() {
 
     # Names of the public functions declared by the script. Only these
     # names can be resolved as commands.
-    __commands__="$(_get_functions_names "$0")"
+    __commands__="$(_get_functions_names "${__script__:-$0}")"
 
     # Global (file-level) flags and options apply to every command.
-    __global_flags__="$(_get_flags "$0")"
-    __global_options__="$(_get_options "$0")"
+    __global_flags__="$(_get_flags "${__script__:-$0}")"
+    __global_options__="$(_get_options "${__script__:-$0}")"
 
     # Every option spelling declared by a command. This list recognizes
     # the value that follows a command option before the command owning
@@ -3332,7 +3373,7 @@ _kernel() {
     # detect a spelling that a global flag or option also claims.
     __command_spellings__=' '
     for __candidate__ in ${__commands__}; do
-        __function_parameters__="$(_get_function_parameters "$0" "${__candidate__}")" || exit 1
+        __function_parameters__="$(_get_function_parameters "${__script__:-$0}" "${__candidate__}")" || exit 1
         if [ -z "${__function_parameters__}" ]; then continue; fi
 
         while IFS="${__unit_separator__}" read -r __kind__ __parameter_name__ __short__ __long__ __constraint__ __default_value__ __required__ __description__; do
@@ -3451,7 +3492,7 @@ EOF
                 __value__="$1"
                 shift
                 __remaining__=$((__remaining__ - 1))
-                __constraint__="$(_get_constraint "$0" "${__option__}")" || exit 1
+                __constraint__="$(_get_constraint "${__script__:-$0}" "${__option__}")" || exit 1
                 _validate "${__option__}=${__value__}" "${__constraint__}"  || exit 1
                 eval "${__option__}=\"\${__value__}\""
                 __matched__='true'
@@ -3540,7 +3581,7 @@ EOF
     # `help` is special: it never runs, it displays the help of the
     # command that follows it.
     if [ "${__command__}" = 'help' ]; then
-        _help "$0" "${__help_target__}" || exit $?
+        _help "${__script__:-$0}" "${__help_target__}" || exit $?
         exit 0
     fi
 
@@ -3553,7 +3594,7 @@ EOF
     # name is checked before any `eval`: a name is a shell identifier,
     # so an untrusted annotation can never inject code.
     __function_parameters__="$(_get_function_parameters \
-        "$0" "${__command__}")" || exit 1
+        "${__script__:-$0}" "${__command__}")" || exit 1
     while IFS="${__unit_separator__}" read -r __kind__ \
           __parameter_name__ __short__ __long__ \
           __constraint__ __default_value__ __required__ \
@@ -3658,7 +3699,7 @@ EOF
     # command shoedoc, then call the command without positional
     # arguments: commands read their values from named variables.
     __status__=0
-    if ! _validate_positionals "$0" "${__command__}" "$@"; then
+    if ! _validate_positionals "${__script__:-$0}" "${__command__}" "$@"; then
         __status__=1
     else
         "${__command__}" || __status__=$?

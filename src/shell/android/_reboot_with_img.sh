@@ -20,7 +20,7 @@ _reboot_with_img() {
 
     if [ ! -f "$1" ]; then _echo_error "_reboot_with_img: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     _echo_info "fastboot --verbose boot \"$1\"\n"
     fastboot --verbose boot "$1"

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,8 +28,8 @@
 
 src_file="../../../src/shell/strings/_collapse_blank_lines.sh"
 
-source "../../../src/shell/compatibility/_sed_i.sh"
-source "${src_file}"
+. "../../../src/shell/compatibility/_sed_i.sh"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions

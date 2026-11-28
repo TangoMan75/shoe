@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,8 +26,8 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/git/_list_github.sh"
-source "../../../src/shell/git/_pick_repository.sh"
+. "../../../src/shell/git/_list_github.sh"
+. "../../../src/shell/git/_pick_repository.sh"
 
 #--------------------------------------------------
 # Mock functions

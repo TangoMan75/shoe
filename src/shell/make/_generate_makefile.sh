@@ -22,7 +22,7 @@ _generate_makefile() {
     if [ ! -f "$1" ]; then _echo_error "_generate_makefile: \"$1\" file not found\n"; return 1; fi
     if [ -n "$2" ] && [ ! -d "$2" ]; then _echo_error "_generate_makefile: \"$2\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(realpath -- "$(dirname "$1")")"}" "${3:-"$(basename "$1" .sh).makefile"}"
+    set -- "$(realpath "$1")" "${2:-"$(realpath "$(dirname "$1")")"}" "${3:-"$(basename "$1" .sh).makefile"}"
 
     # check valid input file type
     case "$1" in

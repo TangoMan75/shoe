@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -54,7 +54,7 @@ _EOL=''
 setup() {
     __kernel_copy__="$(mktemp)"
     sed '/^_light_kernel "\$@"$/d' "${kernel_src}" > "${__kernel_copy__}"
-    source "${__kernel_copy__}"
+    . "${__kernel_copy__}"
 }
 
 teardown() {

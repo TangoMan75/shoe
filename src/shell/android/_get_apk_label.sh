@@ -15,7 +15,7 @@ _get_apk_label() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_apk_label: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     aapt dump badging "$1" 2>/dev/null | awk -F "'" '/application-label:/{print $2}'
 }

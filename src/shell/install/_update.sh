@@ -18,7 +18,7 @@ _update() {
     if [ $# -gt 4 ]; then _echo_error "_update: too many arguments ($#)\n"; return 1; fi
     if [ ! -f "$1" ]; then _echo_error "_update: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2" "${3:-"$(basename "$1" .sh)"}" "${4:-false}" "${1}.download.$$"
+    set -- "$(realpath "$1")" "$2" "${3:-"$(basename "$1" .sh)"}" "${4:-false}" "${1}.download.$$"
 
     # Keep the mode of the installed script: the downloaded temporary is
     # created with the default umask.

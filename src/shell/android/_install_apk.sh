@@ -26,7 +26,7 @@ _install_apk() {
     # Both are opt-in: granting every permission is a deliberate choice,
     # never a default, and installing must not replace a version by
     # accident.
-    set -- "$(realpath -- "$1")" "${2:-false}" "${grant_all:-false}"
+    set -- "$(realpath "$1")" "${2:-false}" "${grant_all:-false}"
 
     __status__=0
     if [ "$2" = 'true' ] && [ "$3" = 'true' ]; then

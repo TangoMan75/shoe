@@ -18,7 +18,7 @@ _copy_install() {
 
     if [ ! -f "$1" ]; then _echo_error "_copy_install: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is used as a path component under the installation
     # folder, and the command runs through sudo: refuse anything that

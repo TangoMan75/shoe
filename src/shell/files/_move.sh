@@ -29,7 +29,7 @@ _move() {
         return 0
     fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
     if [ -f "$1" ]; then
         _echo_info "mv \"$1\" \"$2\"\n"
         mv "$1" "$2"
@@ -40,7 +40,7 @@ _move() {
     # Refuse a destination that is the source itself or one of its
     # descendants: copying a folder into itself would recurse forever and
     # the source is removed afterwards.
-    case "$(realpath -- "$2")" in
+    case "$(realpath "$2")" in
         "$1"|"$1"/*)
             _echo_error "_move: destination \"$2\" is inside source \"$1\"\n"
 

@@ -12,7 +12,7 @@ _get_flags() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_flags: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk -F '=' '/^[a-zA-Z0-9_]+=false$/ {
         if (substr(PREV,1,3) == "## " && $1 != toupper($1) && substr($0,1,1) != "_") print $1

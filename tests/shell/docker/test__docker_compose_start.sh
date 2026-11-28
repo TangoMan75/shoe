@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,8 +26,8 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/docker/_docker_compose_start.sh"
-source "../../../src/shell/docker/_docker_compose.sh"
+. "../../../src/shell/docker/_docker_compose_start.sh"
+. "../../../src/shell/docker/_docker_compose.sh"
 
 #--------------------------------------------------
 # Mock functions

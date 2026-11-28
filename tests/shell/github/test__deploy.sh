@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,7 +28,7 @@
 
 src_abs="$(realpath '../../../src/shell/github/_deploy.sh')"
 
-source "../../../src/shell/github/_deploy.sh"
+. "../../../src/shell/github/_deploy.sh"
 
 #--------------------------------------------------
 # Mock functions

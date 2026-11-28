@@ -16,7 +16,7 @@ _extract() {
     if [ ! -f "$1" ]; then _echo_error "_extract: \"$1\" file not found\n"; return 1; fi
     if [ -n "$2" ] && [ ! -d "$2" ]; then _echo_error "_extract: \"$2\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(realpath -- "$(dirname "$1")")"}"
+    set -- "$(realpath "$1")" "${2:-"$(realpath "$(dirname "$1")")"}"
 
     # ${1##*.} : This is a parameter expansion expression
     #       ## : Removes the shortest pattern that matches the entire string from the end of the value

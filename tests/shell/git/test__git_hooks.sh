@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,7 +28,7 @@
 
 src_abs="$(realpath '../../../src/shell/git/_git_hooks.sh')"
 
-source "../../../src/shell/git/_git_hooks.sh"
+. "../../../src/shell/git/_git_hooks.sh"
 
 #--------------------------------------------------
 # Mock functions

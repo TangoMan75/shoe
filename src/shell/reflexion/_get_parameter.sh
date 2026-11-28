@@ -22,7 +22,7 @@ _get_parameter() {
         return 1
     fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     # Values written by _set_parameter are single-quoted, older files may
     # use double quotes. Both are stripped, and the '\'' sequence written

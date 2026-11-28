@@ -4,6 +4,12 @@
 
 set -e
 
+# Keep the invoked script path: some shells (zsh) change $0 inside functions.
+__script__="${__script__:-$0}"
+
+# zsh applies its own defaults to sh scripts: restore POSIX sh behaviour.
+if [ -n "${ZSH_VERSION:-}" ]; then emulate -R sh; set -e; fi
+
 # This script is based on TangoMan Shoe Shell Microframework
 #
 # This file is distributed under to the MIT license.
@@ -38,7 +44,7 @@ set -e
 ## @version 0.1.0
 ## @license MIT
 ## @link    https://github.com/TangoMan75/shoe
-## @assumes NO_COLOR TERM
+## @assumes NO_COLOR TERM ZSH_VERSION
 
 #--------------------------------------------------
 # Place your constants after this line
@@ -51,6 +57,9 @@ set -e
 #--------------------------------------------------
 # Place your flags after this line
 #--------------------------------------------------
+
+## Autofix lint errors
+fix=false
 
 #--------------------------------------------------
 # Place your global variables after this line
@@ -167,6 +176,7 @@ build() {
 ##
 ## @namespace recipes/entrypoint/app
 ## @requires find grep python3 shellcheck sort
+## @assumes fix
 ## @depends src/shell/colors/_echo_error.sh
 ## @depends src/shell/colors/_echo_info.sh
 ## @depends src/shell/system/_check_installed.sh
@@ -187,6 +197,13 @@ lint() {
         SHELLCHECK_OPTS='--exclude=SC2034,SC2154,SC2329' shellcheck "${FILE}"
     done
 
+    if [ "${fix}" = 'true' ]; then
+        _echo_info 'python3 shoemaker.py lint ./build ./recipes ./src --fix\n'
+        python3 shoemaker.py lint ./build ./recipes ./src --fix
+
+        return 0
+    fi
+
     _echo_info 'python3 shoemaker.py lint ./build ./recipes ./src\n'
     python3 shoemaker.py lint ./build ./recipes ./src
 }
@@ -199,6 +216,7 @@ lint() {
 ##
 ## @namespace recipes/entrypoint/app
 ## @requires bash_unit find mktemp rm sort
+## @assumes TEST_SHELL
 ## @depends src/shell/colors/_echo_error.sh
 ## @depends src/shell/colors/_echo_info.sh
 tests() {
@@ -216,11 +234,15 @@ tests() {
         return 1
     fi
 
+    # The test runner defaults to the project shebang shell and can be
+    # pointed at any POSIX shell for the cross-shell compatibility matrix.
+    __shell__="${TEST_SHELL:-sh}"
+
     __status__=0
     while read -r file_path
     do
-        _echo_info "./tests/bash_unit -f tap \"${file_path}\"\n"
-        if ! ./tests/bash_unit -f tap "${file_path}"; then
+        _echo_info "${__shell__} \"./tests/bash_unit\" -f tap \"${file_path}\"\n"
+        if ! "${__shell__}" ./tests/bash_unit -f tap "${file_path}"; then
             __status__=1
         fi
     done < "${__list__}"
@@ -459,7 +481,9 @@ _echo_error() {
 _echo_info() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_INFO}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_INFO}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print primary text with optional indentation and padding
@@ -476,7 +500,9 @@ _echo_primary() {
 
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_PRIMARY}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_PRIMARY}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print success text with optional indentation and padding
@@ -490,7 +516,9 @@ _echo_primary() {
 _echo_success() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_SUCCESS}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_SUCCESS}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 ## Print warning text with optional indentation and padding
@@ -504,7 +532,9 @@ _echo_success() {
 _echo_warning() {
     set -- "$1" "${2:-0}" "$((${3:-0}-${#1}))"
     if [ "$3" -lt 0 ]; then set -- "$1" "$2" 0; fi
-    printf "%*s${_WARNING}%b${_DEFAULT}%*s" "$2" '' "$1" "$3" ''
+    if [ "$2" -gt 0 ]; then printf "%${2}s" ''; fi
+    printf "%b" "${_WARNING}$1${_DEFAULT}"
+    if [ "$3" -gt 0 ]; then printf "%${3}s" ''; fi
 }
 
 #--------------------------------------------------
@@ -545,7 +575,7 @@ _help() {
 
     if [ ! -f "$1" ]; then _echo_error "_help: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     if [ -z "$2" ]; then
         __padding__=$(_get_padding "$1")
@@ -590,10 +620,11 @@ _help() {
 ## @depends src/shell/colors/_echo_error.sh
 ## @depends src/shell/help/_help.sh
 ## @param {str} <COMMAND_NAME> The command name to print detailed help for.
+## @assumes __script__
 help() {
     if [ $# -gt 1 ]; then _echo_error "help: too many arguments ($#)\n"; return 1; fi
 
-    _help "$0" "$1"
+    _help "${__script__:-$0}" "$1"
 }
 
 ## Print detailed help for a given command
@@ -620,7 +651,7 @@ _print_command_details() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_command_details: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2" "$3"
+    set -- "$(realpath "$1")" "$2" "$3"
 
     _echo_primary "$(_get_shoedoc_title "$3")\n\n"
 
@@ -689,7 +720,7 @@ _print_commands() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_commands: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-12}"
+    set -- "$(realpath "$1")" "${2:-12}"
 
     _echo_warning 'Commands:\n'
     awk -v WARNING="${_WARNING}" -v SUCCESS="${_SUCCESS}" -v PRIMARY="${_PRIMARY}" \
@@ -723,7 +754,7 @@ _print_constants() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_constants: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-12}"
+    set -- "$(realpath "$1")" "${2:-12}"
 
     _echo_warning 'Constants:\n'
     awk -F '=' -v SUCCESS="${_SUCCESS}" -v PRIMARY="${_PRIMARY}" -v INFO="${_INFO}" -v WARNING="${_WARNING}" -v EOL="${_EOL}" \
@@ -787,7 +818,7 @@ _print_flags() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_flags: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" $((${2:-12}-2)) "${3:-}"
+    set -- "$(realpath "$1")" $((${2:-12}-2)) "${3:-}"
 
     __separator__=$(printf '\037')
     __global_flags__=$(_get_flags "$1")
@@ -843,7 +874,13 @@ _print_flags() {
             esac
             __short__="${__short__:-${__name__%"${__name__#?}"}}"
             __long__="${__long__:-${__name__}}"
-            _echo_success "$(printf '  -%s, --%-*s' "${__short__}" "$2" "${__long__}")"
+            if [ "$2" -gt 0 ]; then
+                _echo_success "$(printf "  -%s, --%-${2}s" \
+                    "${__short__}" "${__long__}")"
+            else
+                _echo_success "$(printf '  -%s, --%s' \
+                    "${__short__}" "${__long__}")"
+            fi
             _echo_primary " ${__description__}\n"
         done <<EOF
 ${__records__}
@@ -870,7 +907,7 @@ _print_infos() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_infos: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     __annotations__=$(_get_script_shoedoc "$1")
 
@@ -904,7 +941,7 @@ _print_options() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_options: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" $((${2:-12}-2)) "${3:-}"
+    set -- "$(realpath "$1")" $((${2:-12}-2)) "${3:-}"
 
     __separator__=$(printf '\037')
     __global_options__=$(_get_options "$1")
@@ -983,7 +1020,13 @@ _print_options() {
             esac
             __short__="${__short__:-${__name__%"${__name__#?}"}}"
             __long__="${__long__:-${__name__}}"
-            _echo_success "$(printf '  -%s, --%-*s' "${__short__}" "$2" "${__long__}")"
+            if [ "$2" -gt 0 ]; then
+                _echo_success "$(printf "  -%s, --%-${2}s" \
+                    "${__short__}" "${__long__}")"
+            else
+                _echo_success "$(printf '  -%s, --%s' \
+                    "${__short__}" "${__long__}")"
+            fi
             _echo_primary "${__description__}"
             if [ -n "${__constraint__}" ]; then
                 _echo_success "  ${__constraint__}"
@@ -1020,7 +1063,7 @@ _print_usage() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_usage: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-}"
+    set -- "$(realpath "$1")" "${2:-}"
 
     _echo_warning 'Usage:\n'
     if [ -z "$2" ]; then
@@ -1126,7 +1169,7 @@ _get_constants() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_constants: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     awk -F '=' -v GET_PRIVATE="$2" \
     '/^[A-Z0-9_]+=.+$/ {
@@ -1136,6 +1179,97 @@ _get_constants() {
             if (substr(PREV,1,3) == "## " && substr($0,1,1) != "_") print $1
         }
     } {PREV = $0}' "$1"
+}
+
+## Get constaint for given variable from provided shoe script
+##
+## @namespace src/shell/reflexion
+## @requires awk realpath
+## @depends src/shell/colors/_echo_error.sh
+## @param {file} <SCRIPT_PATH> (required) The path to the input script.
+## @param {str} <VARIABLE_NAME> (required) The variable to validate.
+_get_constraint() {
+    if [ -z "$1" ] || [ -z "$2" ]; then _echo_error '_get_constraint: some mandatory parameter is missing\n'; return 1; fi
+    if [ $# -gt 2 ]; then _echo_error "_get_constraint: too many arguments ($#)\n"; return 1; fi
+
+    if [ ! -f "$1" ]; then _echo_error "_get_constraint: \"$1\" file not found\n"; return 1; fi
+
+    set -- "$(realpath "$1")" "$2"
+
+    awk -F '=' -v NAME="$2" '
+    function trim(value) {
+        sub(/^[ \t]+/, "", value)
+        sub(/[ \t]+$/, "", value)
+        return value
+    }
+
+    # The value starts with a "/": return the index of its closing slash,
+    # or 0 when the expression is never closed. The closing slash may be
+    # followed by flags only, and then by a space or the end of the line:
+    # that rule lets a character class contain a space ("/^[a-z ]+$/")
+    # without letting a path quoted in a description be read as one.
+    function closing_slash(value,    i, tail) {
+        for (i = 2; i <= length(value); i++) {
+            if (substr(value, i, 1) != "/") continue
+            tail = substr(value, i + 1)
+            if (tail ~ /^[a-z]*([ \t]|$)/) return i
+        }
+        return 0
+    }
+
+    /^## / {
+        body = substr($0, 4)
+        if (body ~ /^@constraint([ \t]|$)/) {
+            sub(/^@constraint[ \t]*/, "", body)
+            CONSTRAINT = trim(body)
+        } else if (body ~ /^@(variable|option|constant)[ \t]/) {
+            # Only the annotation that declares NAME may contribute its
+            # constraint: scanning every line would apply the regular
+            # expression of another entry to this value.
+            line = body
+            sub(/^@[a-zA-Z]+[ \t]+/, "", line)
+            sub(/^\{[^}]*\}[ \t]*/, "", line)
+            # A declared "<name>" scopes the constraint to that entry; an
+            # annotation without one belongs to the assignment that follows.
+            if (substr(line, 1, 1) == "<") {
+                stop = index(line, ">")
+                if (stop > 0 && substr(line, 2, stop - 2) != NAME) next
+                line = trim(substr(line, stop + 1))
+            }
+            # Drop the aliases, then read the constraint that directly
+            # follows them.
+            if (substr(line, 1, 1) == "[") {
+                stop = index(line, "]")
+                if (stop > 0) line = trim(substr(line, stop + 1))
+            }
+            if (substr(line, 1, 1) == "/") {
+                stop = closing_slash(line)
+                if (stop > 0) CONSTRAINT = substr(line, 1, stop)
+            }
+        } else if (TITLE == "" && substr(body, 1, 1) != "@") {
+            TITLE = body
+        }
+        next
+    }
+
+    $0 == "##" { next }
+
+    /^[a-zA-Z0-9_]+=.+$/ {
+        if ($1 == NAME) {
+            if (CONSTRAINT != "") { print CONSTRAINT; exit }
+            if (TITLE != "" && index(TITLE, "/") > 0) {
+                line = substr(TITLE, index(TITLE, "/"))
+                stop = closing_slash(line)
+                if (stop > 0) { print substr(line, 1, stop); exit }
+            }
+        }
+        TITLE = ""
+        CONSTRAINT = ""
+        next
+    }
+
+    { TITLE = ""; CONSTRAINT = "" }
+    ' "$1"
 }
 
 ## List flags from provided shoe script
@@ -1150,7 +1284,7 @@ _get_flags() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_flags: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk -F '=' '/^[a-zA-Z0-9_]+=false$/ {
         if (substr(PREV,1,3) == "## " && $1 != toupper($1) && substr($0,1,1) != "_") print $1
@@ -1178,7 +1312,7 @@ _get_function_parameters() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_function_parameters: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     printf '%s\n' "$(_get_function_shoedoc "$1" "$2")" | awk '
         BEGIN {
@@ -1316,7 +1450,7 @@ _get_functions_names() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_functions_names: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     # Matches `name() {`, `name(){`, `name()` alone, `name() { ...; }` on
     # one line and `function name {`.
@@ -1346,7 +1480,7 @@ _get_options() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_options: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     awk -F '=' -v GET_PRIVATE_ONLY="$2" \
     '/^[a-zA-Z0-9_]+=.+$/ {
@@ -1370,7 +1504,7 @@ _get_padding() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_padding: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk -F '=' '
         /^[a-zA-Z0-9_]+=.+$/ { MATCH=$1 }       # matches constants, options and flags
@@ -1396,7 +1530,7 @@ _get_function_shoedoc() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_function_shoedoc: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     awk -v FUNCTION_NAME="$2" '
         /^##/ { annotation=annotation$0"\n" }                   # concatenates annotations
@@ -1422,7 +1556,7 @@ _get_script_shoedoc() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_script_shoedoc: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk '
         /^##/ { annotation=annotation$0"\n" }
@@ -1525,7 +1659,7 @@ _check_installed() {
 ## Find package name for given command
 ##
 ## @namespace src/shell/system
-## @requires echo snap
+## @requires printf snap
 ## @depends src/shell/colors/_echo_error.sh
 ## @param {str} <COMMAND> (required) A string containing the command name to find.
 _get_package_name() {
@@ -1533,9 +1667,9 @@ _get_package_name() {
     if [ $# -gt 1 ]; then _echo_error "_get_package_name: too many arguments ($#)\n"; return 1; fi
 
     # debian packages
-    if [ "$1" = adb ];      then echo android-tools-adb;      return 0; fi
-    if [ "$1" = fastboot ]; then echo android-tools-fastboot; return 0; fi
-    if [ "$1" = snap ];     then echo snapd;                  return 0; fi
+    if [ "$1" = adb ];      then printf '%s\n' android-tools-adb;      return 0; fi
+    if [ "$1" = fastboot ]; then printf '%s\n' android-tools-fastboot; return 0; fi
+    if [ "$1" = snap ];     then printf '%s\n' snapd;                  return 0; fi
 
     for __package__ in \
         ab \
@@ -1552,7 +1686,7 @@ _get_package_name() {
         split-logfile \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo apache2-utils
+            printf '%s\n' apache2-utils
 
             return 0
         fi
@@ -1567,7 +1701,7 @@ _get_package_name() {
         ssltap \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo libnss3-tools
+            printf '%s\n' libnss3-tools
 
             return 0
         fi
@@ -1586,13 +1720,13 @@ _get_package_name() {
         slattach \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo net-tools
+            printf '%s\n' net-tools
 
             return 0
         fi
     done
 
-    echo "$1"
+    printf '%s\n' "$1"
 }
 
 ## Check provided command is installed
@@ -1629,15 +1763,15 @@ _is_installed() {
 ##
 ## @namespace src/shell/system
 ## @requires dirname pwd realpath
-## @assumes HOME
+## @assumes HOME __script__
 _pwd() {
-    if [ "$(dirname "$(realpath -- "$0")")" = '/usr/bin' ] || [ "$(dirname "$(realpath -- "$0")")" = '/usr/local/bin' ] || [ "$(dirname "$(realpath -- "$0")")" = "${HOME}/.local/bin" ]; then
+    if [ "$(dirname "$(realpath "${__script__:-$0}")")" = '/usr/bin' ] || [ "$(dirname "$(realpath "${__script__:-$0}")")" = '/usr/local/bin' ] || [ "$(dirname "$(realpath "${__script__:-$0}")")" = "${HOME}/.local/bin" ]; then
         pwd
 
         return 0
     fi
 
-    dirname "$(realpath -- "$0")"
+    dirname "$(realpath "${__script__:-$0}")"
 }
 
 ## Exit with an error when a script defines a function more than once
@@ -1663,62 +1797,245 @@ _check_duplicate_functions() {
     return 0
 }
 
+## Checks if variable is valid given regex constraint
+##
+## The pattern is applied with POSIX extended regular expressions, as
+## data (never as a command-line option), and every line of the value
+## must match it in full.
+##
+## @namespace src/shell/validation
+## @requires awk printf sed
+## @depends src/shell/colors/_echo_error.sh
+## @param {str} <VALUE> (required) The string to be compared to regex pattern.
+## @param {str} <PATTERN> (required) The regex parttern to apply.
+_is_valid() {
+    if [ $# -lt 2 ]; then _echo_error '_is_valid: some mandatory parameter is missing\n'; return 1; fi
+    if [ $# -gt 2 ]; then _echo_error "_is_valid: too many arguments ($#)\n"; return 1; fi
+
+    # missing pattern always returns valid status
+    if [ -z "$2" ]; then
+
+        return 0
+    fi
+
+    # remove leading and ending forward slashes from regular expression,
+    # including its optional trailing flags
+    set -- "$1" "$(printf '%s' "$2" | sed 's@^/@@;s@/[a-z]*$@@')"
+
+    # The pattern is passed through the environment because `awk -v`
+    # expands escape sequences such as "\." and corrupts the expression.
+    # The match is checked for full-line coverage instead of wrapping the
+    # pattern in "^(...)$", because some awks (BWK awk on macOS) treat a
+    # mid-expression "^" or "$" as a literal character.
+    if ! printf '%s\n' "$1" | __pattern__="$2" awk '
+        BEGIN { pattern = ENVIRON["__pattern__"] }
+        {
+            if (!match($0, pattern) || substr($0, RSTART, RLENGTH) != $0) {
+                invalid = 1
+            }
+        }
+        END { exit invalid }
+    '; then
+
+        return 1
+    fi
+
+    return 0
+}
+
+## Find constraints and validates a variable
+##
+## @namespace src/shell/validation
+## @requires cut printf
+## @depends src/shell/colors/_echo_error.sh
+## @depends src/shell/reflexion/_get_constraint.sh
+## @depends src/shell/validation/_is_valid.sh
+## @param {str} <VARIABLE> (required) The variable to validate in the followling format : variable_name=value.
+## @param {str} <CONSTRAINT> Optional constraint, read from the script when omitted.
+## @assumes __script__
+_validate() {
+    if [ -z "$1" ]; then _echo_error '_validate: some mandatory parameter is missing\n'; return 1; fi
+    if [ $# -gt 2 ]; then _echo_error "_validate: too many arguments ($#)\n"; return 1; fi
+
+    set -- "$(printf '%s' "$1" | cut -d= -f1)" "$(printf '%s' "$1" | cut -d= -f2-)" "${2:-$(_get_constraint "${__script__:-$0}" "$(printf '%s' "$1" | cut -d= -f1)")}"
+
+    if ! _is_valid "$2" "$3"; then
+        _echo_error "invalid \"$1\", expected \"$3\", \"$2\" given\n"
+
+        # A failing status, not "exit": the caller decides whether an
+        # invalid value is fatal, and a command substitution must not
+        # terminate the shell running it.
+        return 1
+    fi
+}
+
 #--------------------------------------------------
 #_ Kernel
 #--------------------------------------------------
 
-## Shoe Light Kernel
+## Shoe Medium Kernel
 ##
-## Runs exactly one command given on the command line, without
-## positional parameters, flags or options: the single argument must be
-## a valid command name.
+## Kernel for scripts that need global flags and options but no
+## per-command parameters.
 ##
-## The command name is validated before anything runs. Optional
-## `_before` and `_after` hooks run around the command: `_after` runs
-## only when the command succeeded, and never masks its exit status.
-## `_default` runs when no argument is given.
+## Global (file-level) flags and options apply to the script and may
+## appear anywhere on the command line. Exactly one command may be
+## given: it runs without positional parameters, flags or options.
+## Command arguments are rejected instead of being silently ignored.
+##
+## `help` prints the script documentation and takes no target argument.
+## `_default` runs when no command is given. Optional `_before` and
+## `_after` hooks run around the command: `_after` runs only when the
+## command succeeded, and never masks its exit status.
 ##
 ## @namespace src/shell/kernel
 ## @depends src/shell/colors/_echo_error.sh
+## @depends src/shell/help/_help.sh
 ## @depends src/shell/hooks/_after.sh
 ## @depends src/shell/hooks/_before.sh
 ## @depends src/shell/hooks/_default.sh
+## @depends src/shell/reflexion/_get_constraint.sh
+## @depends src/shell/reflexion/_get_flags.sh
 ## @depends src/shell/reflexion/_get_functions_names.sh
+## @depends src/shell/reflexion/_get_options.sh
 ## @depends src/shell/validation/_check_duplicate_functions.sh
-_light_kernel() {
+## @depends src/shell/validation/_validate.sh
+## @assumes __script__
+_medium_kernel() {
     # Abort before doing anything when the script declares two functions
     # with the same name: command resolution would silently pick one.
-    _check_duplicate_functions "$0"
+    _check_duplicate_functions "${__script__:-$0}"
 
-    # Without any argument there is no command to resolve: run the default hook immediately.
+    # Without any argument there is no command to resolve: run the
+    # default hook immediately.
     if [ $# -lt 1 ]; then _default; exit 0; fi
 
-    if [ $# -gt 1 ]; then
-        _echo_error 'No positional parameter, option or flag is supported, and only one command may run at a time\n'
-        exit 1
-    fi
+    # Global (file-level) flags and options apply to every command.
+    __global_flags__="$(_get_flags "${__script__:-$0}")"
+    __global_options__="$(_get_options "${__script__:-$0}")"
 
-    for __command__ in $(_get_functions_names "$0"); do
-        if [ "$1" != "${__command__}" ]; then continue; fi
+    # Command selected by the command line.
+    __command__=''
 
-        # Optional pre-execution hook, when the script defines one.
-        [ -n "$(command -v _before)" ] && _before
+    # A literal `--` ends global option parsing. The command itself may
+    # still follow it, but no later argument is read as a global input.
+    __options_ended__='false'
 
-        __status__=0
-        "${__command__}" || __status__=$?
+    #--------------------------------------------------
+    # Parse global inputs and resolve the command
+    #--------------------------------------------------
 
-        # Optional post-execution hook, when the script defines one. It runs
-        # only when the command succeeded, and never masks the exit status.
-        if [ "${__status__}" -eq 0 ] && [ -n "$(command -v _after)" ]; then
-            _after || :
+    __remaining__=$#
+
+    while [ "${__remaining__}" -gt 0 ]; do
+        __argument__="$1"
+        shift
+        __remaining__=$((__remaining__ - 1))
+
+        if [ "${__options_ended__}" = 'false' ] &&
+           [ "${__argument__}" = '--' ]; then
+            __options_ended__='true'
+            continue
         fi
 
-        exit "${__status__}"
+        # Global flags never consume the following argument.
+        __matched__='false'
+        if [ "${__options_ended__}" = 'false' ]; then
+            for __flag__ in ${__global_flags__}; do
+                __short__="${__flag__%"${__flag__#?}"}"
+                if [ "${__argument__}" = "--${__flag__}" ] ||
+                   [ "${__argument__}" = "-${__short__}" ]; then
+                    eval "${__flag__}=true"
+                    __matched__='true'
+                    break
+                fi
+            done
+        fi
+        if [ "${__matched__}" = 'true' ]; then continue; fi
+
+        # Global options consume the following argument as their value.
+        if [ "${__options_ended__}" = 'false' ]; then
+            for __option__ in ${__global_options__}; do
+                __short__="${__option__%"${__option__#?}"}"
+                if [ "${__argument__}" != "--${__option__}" ] &&
+                   [ "${__argument__}" != "-${__short__}" ]; then
+                    continue
+                fi
+
+                if [ "${__remaining__}" -eq 0 ]; then
+                    _echo_error "\"--${__option__}\" requires value\n"
+                    exit 1
+                fi
+
+                __value__="$1"
+                shift
+                __remaining__=$((__remaining__ - 1))
+                __constraint__="$(_get_constraint \
+                    "${__script__:-$0}" "${__option__}")" || exit 1
+                _validate "${__option__}=${__value__}" \
+                    "${__constraint__}" || exit 1
+                eval "${__option__}=\"\${__value__}\""
+                __matched__='true'
+                break
+            done
+        fi
+        if [ "${__matched__}" = 'true' ]; then continue; fi
+
+        # A known command is selected. Only one command may be given.
+        __matched__='false'
+        for __candidate__ in $(_get_functions_names "${__script__:-$0}"); do
+            if [ "${__argument__}" != "${__candidate__}" ]; then continue; fi
+
+            if [ -z "${__command__}" ]; then
+                __command__="${__candidate__}"
+            else
+                _echo_error 'only one command at a time\n'
+                exit 1
+            fi
+
+            __matched__='true'
+            break
+        done
+        if [ "${__matched__}" = 'true' ]; then continue; fi
+
+        # No other input is supported: commands take neither positional
+        # parameters nor their own flags and options.
+        case "${__argument__}" in
+            -*) _echo_error "\"${__argument__}\" is not a valid parameter\n" ;;
+            *) _echo_error "\"${__argument__}\" is not a valid command\n" ;;
+        esac
+        exit 1
     done
 
-    _echo_error "\"$1\" is not a valid command\n"
-    exit 1
+    # Without a command, run the default hook only when the command line
+    # carried no unsupported input.
+    if [ -z "${__command__}" ]; then
+        _default
+        exit 0
+    fi
+
+    # Optional pre-execution hook, when the script defines one.
+    if [ -n "$(command -v _before)" ]; then _before; fi
+
+    # `help` is special: it never runs, it displays the script help
+    if [ "${__command__}" = 'help' ]; then
+        _help "${__script__:-$0}" '' || exit $?
+        exit 0
+    fi
+
+    # Commands run without positional parameters: their flags, options
+    # and parameters are not supported by this kernel.
+    __status__=0
+    "${__command__}" || __status__=$?
+
+    # Optional post-execution hook, when the script defines one. It runs
+    # only when the command succeeded, and never masks the exit status.
+    if [ "${__status__}" -eq 0 ] && [ -n "$(command -v _after)" ]; then
+        _after || :
+    fi
+
+    exit "${__status__}"
 }
 
-_light_kernel "$@"
+_medium_kernel "$@"
 

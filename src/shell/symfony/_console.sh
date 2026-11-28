@@ -6,23 +6,23 @@
 ## for a console from a command substitution is not terminated.
 ##
 ## @namespace src/shell/symfony
-## @requires echo symfony
+## @requires command printf symfony
 ## @depends src/shell/colors/_echo_error.sh
 _console() {
     if [ -x "$(command -v symfony)" ]; then
-        echo 'symfony console'
+        printf '%s\n' 'symfony console'
 
         return 0
     fi
 
     if [ -f ./app/console ]; then
-        echo './app/console'
+        printf '%s\n' './app/console'
 
         return 0
     fi
 
     if [ -f ./bin/console ]; then
-        echo './bin/console'
+        printf '%s\n' './bin/console'
 
         return 0
     fi

@@ -17,7 +17,7 @@ _remove_completion_autoload() {
 
     if [ ! -f "$1" ]; then _echo_error "_remove_completion_autoload: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is literal text: escape the regular expression
     # metacharacters so a dot or a bracket cannot widen the match.

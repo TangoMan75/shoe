@@ -30,7 +30,7 @@ _docker_run_atmoz_sftp() {
 
     if [ ! -d "$4" ]; then _echo_error "_docker_run_atmoz_sftp: \"$4\" folder not found\n"; return 1; fi
 
-    set -- "$1" "$2" "$3" "$(realpath -- "$4")"
+    set -- "$1" "$2" "$3" "$(realpath "$4")"
 
     _echo_info "docker run --volume=\"$4:/home/shared\" --network \"${3:-bridge}\" --publish 22:22 --detach --rm --name atmoz_sftp atmoz/sftp \"$1:$2\"\n"
     docker run --volume="$4:/home/shared" --network "${3:-bridge}" --publish 22:22 --detach --rm --name atmoz_sftp atmoz/sftp "$1:$2"

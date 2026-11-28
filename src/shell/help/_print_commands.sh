@@ -17,7 +17,7 @@ _print_commands() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_commands: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-12}"
+    set -- "$(realpath "$1")" "${2:-12}"
 
     _echo_warning 'Commands:\n'
     awk -v WARNING="${_WARNING}" -v SUCCESS="${_SUCCESS}" -v PRIMARY="${_PRIMARY}" \

@@ -13,7 +13,7 @@ _get_constants() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_constants: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     awk -F '=' -v GET_PRIVATE="$2" \
     '/^[A-Z0-9_]+=.+$/ {

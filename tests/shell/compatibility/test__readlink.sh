@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,13 +28,28 @@
 
 src_file="../../../src/shell/compatibility/_readlink.sh"
 
-source "${src_file}"
+. "${src_file}"
+
+. "../../helper/_stub_path.sh"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
 _echo_error() { printf 'error: %b' "$1"; }
+
+# mksh provides realpath as a shell builtin, so it cannot be hidden by
+# changing PATH: the fallback branches cannot be exercised there.
+case "$(command -v realpath 2>/dev/null)" in
+    */*) ;;
+    *) for __test__ in \
+        test_readlink_fails_when_no_command_found \
+        test_readlink_fails_when_readlink_has_no_follow_support \
+        test_readlink_returns_greadlink_with_follow \
+        test_readlink_returns_readlink_with_follow; do
+        skip_if 'true' "${__test__}"
+    done ;;
+esac
 
 #--------------------------------------------------
 # Helpers
@@ -43,6 +58,7 @@ _echo_error() { printf 'error: %b' "$1"; }
 setup() {
     __old_path__="${PATH}"
     __stub_dir__="$(mktemp -d)"
+    _stub_path "${__stub_dir__}"
 }
 
 teardown() {

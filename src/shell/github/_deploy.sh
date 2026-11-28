@@ -15,7 +15,7 @@ _deploy() {
 
     # An empty source in a refspec means "delete this remote ref": the
     # split result is checked before anything is pushed.
-    __sha__="$(git subtree split --prefix "$1" HEAD 2>/dev/null)"
+    __sha__="$(git subtree split --prefix "$1" HEAD 2>/dev/null)" || __sha__=''
     if [ -z "${__sha__}" ]; then
         _echo_error "_deploy: no commit history for \"$1\" on HEAD\n"
 

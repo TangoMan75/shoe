@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,8 +26,8 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/git/_parse_commit_scope.sh"
-source "../../../src/shell/git/_get_commit_scope.sh"
+. "../../../src/shell/git/_parse_commit_scope.sh"
+. "../../../src/shell/git/_get_commit_scope.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -45,7 +45,7 @@ setup() {
     __stub_dir__="$(mktemp -d)"
 
     cat > "${__stub_dir__}/git" <<'STUB'
-#!/bin/bash
+#!/bin/sh
 case "$*" in
     'rev-parse --show-toplevel') printf '%s\n' "${FAKE_TOPLEVEL-/repo}" ;;
     '--no-pager log -1 --pretty=format:%s') printf '%s' "${FAKE_SUBJECT:-}" ;;

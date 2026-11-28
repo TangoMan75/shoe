@@ -3,7 +3,7 @@
 ## Find package name for given command
 ##
 ## @namespace src/shell/system
-## @requires echo snap
+## @requires printf snap
 ## @depends src/shell/colors/_echo_error.sh
 ## @param {str} <COMMAND> (required) A string containing the command name to find.
 _get_package_name() {
@@ -11,9 +11,9 @@ _get_package_name() {
     if [ $# -gt 1 ]; then _echo_error "_get_package_name: too many arguments ($#)\n"; return 1; fi
 
     # debian packages
-    if [ "$1" = adb ];      then echo android-tools-adb;      return 0; fi
-    if [ "$1" = fastboot ]; then echo android-tools-fastboot; return 0; fi
-    if [ "$1" = snap ];     then echo snapd;                  return 0; fi
+    if [ "$1" = adb ];      then printf '%s\n' android-tools-adb;      return 0; fi
+    if [ "$1" = fastboot ]; then printf '%s\n' android-tools-fastboot; return 0; fi
+    if [ "$1" = snap ];     then printf '%s\n' snapd;                  return 0; fi
 
     for __package__ in \
         ab \
@@ -30,7 +30,7 @@ _get_package_name() {
         split-logfile \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo apache2-utils
+            printf '%s\n' apache2-utils
 
             return 0
         fi
@@ -45,7 +45,7 @@ _get_package_name() {
         ssltap \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo libnss3-tools
+            printf '%s\n' libnss3-tools
 
             return 0
         fi
@@ -64,12 +64,12 @@ _get_package_name() {
         slattach \
     ; do
         if [ "$1" = "${__package__}" ]; then
-            echo net-tools
+            printf '%s\n' net-tools
 
             return 0
         fi
     done
 
-    echo "$1"
+    printf '%s\n' "$1"
 }
 

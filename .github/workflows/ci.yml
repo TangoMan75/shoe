@@ -35,12 +35,158 @@ jobs:
       run: sudo apt install -y gawk
 
     - name: Unit testing with bash_unit
+      env:
+        TEST_SHELL: sh
       run: ./entrypoint.sh tests
+
+    - name: Smoke testing generated scripts
+      env:
+        TEST_SHELL: sh
+      run: sh tests/smoke.sh build
 
     - name: Test shoemaker and converter
       run: |
         python3 tests/python/test_converter.py
         python3 tests/python/test_shoemaker.py
+
+  # POSIX shells packaged by Ubuntu. Legacy shells (bash 2.03, bosh,
+  # ksh88, ksh93s and GWSH) are intentionally not supported.
+  linux-shells:
+    runs-on: ubuntu-latest
+    env:
+      LC_ALL: C.UTF-8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - shell: bash
+          package: bash
+        - shell: dash
+          package: dash
+        - shell: sh
+          package: dash
+        - shell: ksh
+          package: ksh
+        - shell: mksh
+          package: mksh
+        - shell: lksh
+          package: mksh
+        - shell: posh
+          package: posh
+        - shell: yash
+          package: yash
+        - shell: zsh
+          package: zsh
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install ${{ matrix.shell }}
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          gawk openssl python3 "${{ matrix.package }}"
+
+    - name: Unit testing with ${{ matrix.shell }}
+      env:
+        TEST_SHELL: ${{ matrix.shell }}
+      run: ./entrypoint.sh tests
+
+    - name: Smoke testing generated scripts with ${{ matrix.shell }}
+      env:
+        TEST_SHELL: ${{ matrix.shell }}
+      run: sh tests/smoke.sh build
+
+  # Alpine ships BusyBox ash as /bin/sh and also packages the BSD and
+  # alternative POSIX shells that Ubuntu does not provide.
+  alpine-shells:
+    runs-on: ubuntu-latest
+    container:
+      image: alpine:latest
+    env:
+      LC_ALL: C.UTF-8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - shell: sh
+          package: busybox
+        - shell: ash
+          package: busybox
+        - shell: dash
+          package: dash
+        - shell: bash
+          package: bash
+        - shell: mksh
+          package: mksh
+        - shell: ksh
+          package: loksh
+        - shell: oksh
+          package: oksh
+        - shell: yash
+          package: yash
+        - shell: zsh
+          package: zsh
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install target shell and dependencies
+      run: |
+        apk add --no-cache \
+          coreutils curl gawk git grep iproute2 openssl procps python3 \
+          sudo util-linux-misc ${{ matrix.package }}
+
+    - name: Unit testing with ${{ matrix.shell }}
+      env:
+        TEST_SHELL: ${{ matrix.shell }}
+      run: sh ./entrypoint.sh tests
+
+    - name: Smoke testing generated scripts with ${{ matrix.shell }}
+      env:
+        TEST_SHELL: ${{ matrix.shell }}
+      run: sh tests/smoke.sh build
+
+  # Native BSD shells in a real VM.
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run tests with FreeBSD sh
+      uses: vmactions/freebsd-vm@v1
+      with:
+        usesh: true
+        prepare: pkg install -y python3
+        run: |
+          TEST_SHELL=sh sh ./entrypoint.sh tests
+          TEST_SHELL=sh sh tests/smoke.sh build
+
+  netbsd:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run tests with NetBSD sh
+      uses: vmactions/netbsd-vm@v1
+      with:
+        usesh: true
+        prepare: 'pkgin -y install python3 || pkgin -y install python312'
+        run: |
+          TEST_SHELL=sh sh ./entrypoint.sh tests
+          TEST_SHELL=sh sh tests/smoke.sh build
+
+  openbsd:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run tests with OpenBSD ksh
+      uses: vmactions/openbsd-vm@v1
+      with:
+        usesh: true
+        prepare: pkg_add python3
+        run: |
+          TEST_SHELL=ksh sh ./entrypoint.sh tests
+          TEST_SHELL=ksh sh tests/smoke.sh build
 
   windows:
     runs-on: windows-latest
@@ -51,10 +197,40 @@ jobs:
     - uses: actions/checkout@v7
 
     - name: Make test scripts executable
-      run: chmod +x entrypoint.sh tests/bash_unit
+      run: chmod +x entrypoint.sh tests/bash_unit tests/smoke.sh
 
     - name: Unit testing with bash_unit
+      env:
+        TEST_SHELL: bash
       run: ./entrypoint.sh tests
+
+    - name: Smoke testing generated scripts
+      env:
+        TEST_SHELL: bash
+      run: bash tests/smoke.sh build
+
+  # BusyBox-w32 cannot run the full Unix unit suite, but it must run the
+  # generated scripts. Applet hard links let the smoke test resolve awk and
+  # realpath like on a POSIX system.
+  windows-busybox-w32:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install busybox-w32
+      shell: pwsh
+      run: |
+        New-Item -ItemType Directory -Force -Path C:\bin | Out-Null
+        Invoke-WebRequest -Uri "https://frippery.org/files/busybox/busybox.exe" -OutFile "C:\bin\busybox.exe"
+        C:\bin\busybox.exe --install C:\bin
+        C:\bin\busybox.exe dos2unix build/demo.sh build/shoe.sh tests/smoke.sh
+
+    - name: Run smoke tests with busybox-w32
+      shell: cmd
+      run: |
+        set "PATH=C:\bin;%PATH%"
+        set "TEST_SHELL=sh"
+        busybox.exe sh tests/smoke.sh build
 
   macos:
     runs-on: macos-latest
@@ -64,5 +240,22 @@ jobs:
     - name: install MacOS dependencies with brew install
       run: brew install gawk
 
-    - name: Unit testing with bash_unit
+    - name: Unit testing with system sh
+      env:
+        TEST_SHELL: sh
       run: ./entrypoint.sh tests
+
+    - name: Unit testing with bash
+      env:
+        TEST_SHELL: bash
+      run: ./entrypoint.sh tests
+
+    - name: Unit testing with zsh
+      env:
+        TEST_SHELL: zsh
+      run: ./entrypoint.sh tests
+
+    - name: Smoke testing generated scripts with zsh
+      env:
+        TEST_SHELL: zsh
+      run: sh tests/smoke.sh build

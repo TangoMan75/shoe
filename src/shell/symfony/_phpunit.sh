@@ -3,29 +3,29 @@
 ## Get correct PHPUnit binary path
 ##
 ## @namespace src/shell/symfony
-## @requires basename echo
+## @requires basename printf
 ## @depends src/shell/colors/_echo_error.sh
 _phpunit() {
     if [ -f ./vendor/bin/phpunit ]; then
-        echo ./vendor/bin/phpunit
+        printf '%s\n' ./vendor/bin/phpunit
 
         return 0
     fi
 
     if [ -f ./vendor/bin/simple-phpunit ]; then
-        echo ./vendor/bin/simple-phpunit
+        printf '%s\n' ./vendor/bin/simple-phpunit
 
         return 0
     fi
 
     if [ -f ./vendor/symfony/phpunit-bridge/bin/simple-phpunit ]; then
-        echo './vendor/symfony/phpunit-bridge/bin/simple-phpunit'
+        printf '%s\n' './vendor/symfony/phpunit-bridge/bin/simple-phpunit'
 
         return 0
     fi
 
     if [ -f ./bin/phpunit ]; then
-        echo './bin/phpunit'
+        printf '%s\n' './bin/phpunit'
 
         return 0
     fi

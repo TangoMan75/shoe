@@ -20,7 +20,7 @@ _docker_compose_build() {
 
     if [ ! -f "$1" ]; then _echo_error "_docker_compose_build: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     _echo_info "$(_docker_compose) --file \"$1\" build\n"
     $(_docker_compose) --file "$1" build

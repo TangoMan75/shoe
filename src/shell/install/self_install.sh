@@ -5,8 +5,8 @@
 ## @namespace src/shell/install
 ## @requires basename
 ## @depends src/shell/install/_install.sh
-## @assumes ALIAS global
+## @assumes ALIAS __script__ global
 self_install() {
-    _install "$0" "${ALIAS:-$(basename "$0" .sh)}" "${global:-false}"
+    _install "${__script__:-$0}" "${ALIAS:-$(basename "${__script__:-$0}" .sh)}" "${global:-false}"
 }
 

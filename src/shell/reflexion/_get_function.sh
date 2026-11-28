@@ -13,7 +13,7 @@ _get_function() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_function: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     awk -v FUNCTION_NAME="$2" '
     function count_occurrences(str,char) {

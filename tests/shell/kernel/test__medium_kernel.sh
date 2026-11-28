@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -58,7 +58,7 @@ failing() { return 2; }
 setup() {
     __kernel_copy__="$(mktemp)"
     sed '/^_medium_kernel "\$@"$/d' "${kernel_src}" > "${__kernel_copy__}"
-    source "${__kernel_copy__}"
+    . "${__kernel_copy__}"
     __functions__='greet'
     __flags__=''
     __options__=''

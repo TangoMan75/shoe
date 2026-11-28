@@ -19,6 +19,11 @@ Warning: Functions and variables names should not contain dashes.
 
 `sh shoe.sh [command]`
 
+## ⚙️ Global Variables
+
+1. **`__script__` (private)**
+  - 🚩 Default: _"${__script__:-$0}"_
+
 ## 🤖 Commands
 
 ### ⚡ SRC/SHELL/ANDROID
@@ -2051,7 +2056,7 @@ Promt user for yes or no
 > `_yes_no [QUESTION]`
 - `QUESTION`: _(type: "str")_ (optional) A string containing the question. _Defaults to "Confirm ?"._
 
-- ⚠️ Requires: `echo`, `grep`
+- ⚠️ Requires: `grep`, `printf`
 
 - 🔗 Depends: `src/shell/colors/_echo_success.sh`, `src/shell/colors/_echo_warning.sh`
 
@@ -2529,7 +2534,7 @@ Get correct Symfony console binary path
 > Synopsis:
 > `_console`
 
-- ⚠️ Requires: `echo`, `symfony`
+- ⚠️ Requires: `command`, `printf`, `symfony`
 
 - 🔗 Depends: `src/shell/colors/_echo_error.sh`
 
@@ -2586,7 +2591,7 @@ Get correct PHPUnit binary path
 > Synopsis:
 > `_phpunit`
 
-- ⚠️ Requires: `basename`, `echo`
+- ⚠️ Requires: `basename`, `printf`
 
 - 🔗 Depends: `src/shell/colors/_echo_error.sh`
 
@@ -2667,7 +2672,7 @@ Find package name for given command
 > `_get_package_name <COMMAND>`
 - `COMMAND`: _(type: "str")_ A string containing the command name to find.
 
-- ⚠️ Requires: `echo`, `snap`
+- ⚠️ Requires: `printf`, `snap`
 
 - 🔗 Depends: `src/shell/colors/_echo_error.sh`
 

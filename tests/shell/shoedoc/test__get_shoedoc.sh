@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,14 +28,14 @@
 
 src_file="../../../src/shell/shoedoc/_get_shoedoc.sh"
 
-source ../../../src/shell/shoedoc/_get_shoedoc.sh
-source "${src_file}"
+. ../../../src/shell/shoedoc/_get_shoedoc.sh
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 

@@ -18,7 +18,7 @@ _php_serve() {
 
     if [ ! -d "$1" ]; then _echo_error "_php_serve: \"$1\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-127.0.0.1}" "${3:-8080}"
+    set -- "$(realpath "$1")" "${2:-127.0.0.1}" "${3:-8080}"
 
     _echo_info "php -d memory-limit=-1 -S \"$2:$3\" -t \"$1\"\n"
     php -d memory-limit=-1 -S "$2:$3" -t "$1"

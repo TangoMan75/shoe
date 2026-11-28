@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,9 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/symfony/_console.sh"
+. "../../../src/shell/symfony/_console.sh"
+
+. "../../helper/_stub_path.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -42,9 +44,11 @@ setup() {
     __old_path__="${PATH}"
     __old_pwd__="$(pwd)"
     __stub_dir__="$(mktemp -d)"
+    _stub_path "${__stub_dir__}"
     __project__="${__stub_dir__}/project"
     __bin_dir__="${__stub_dir__}/bin"
     mkdir -p "${__project__}" "${__bin_dir__}"
+    _stub_path "${__bin_dir__}"
     cd "${__project__}"
 }
 

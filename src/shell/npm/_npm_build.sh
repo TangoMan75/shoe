@@ -16,7 +16,7 @@ _npm_build() {
     if [ $# -gt 1 ]; then _echo_error "_npm_build: too many arguments ($#)\n"; return 1; fi
     if [ ! -d "$1" ]; then _echo_error "_npm_build: \"$1\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$(pwd)"
+    set -- "$(realpath "$1")" "$(pwd)"
 
     # Refuse to delete the root, the caller's home or any ancestor of the
     # working directory: `rm -rf` there would destroy unrelated files.

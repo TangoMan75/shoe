@@ -15,7 +15,7 @@ _uninstall() {
     if [ $# -gt 2 ]; then _echo_error "_uninstall: too many arguments ($#)\n"; return 1; fi
     if [ ! -f "$1" ]; then _echo_error "_uninstall: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     _remove_completion_autoload ~/.zshrc "$2"
     _remove_completion_autoload ~/.bashrc "$2"
@@ -32,7 +32,7 @@ _uninstall() {
     # regular file, and a file that differs belongs to something else.
     __remove__='false'
     if [ -L "${__installed__}" ]; then
-        if [ "$(realpath -- "${__installed__}" 2>/dev/null)" = "$1" ]; then
+        if [ "$(realpath "${__installed__}" 2>/dev/null)" = "$1" ]; then
             __remove__='true'
         fi
     elif [ -f "${__installed__}" ] && cmp -s "$1" "${__installed__}"; then

@@ -12,7 +12,12 @@ Execute Development and Continuous Integration tasks.
 
 ## 🔥 Usage
 
-`sh entrypoint.sh [command]`
+`sh entrypoint.sh [command] (--fix)`
+
+## 🚩 Flags
+
+1. **`--fix`**
+> Autofix lint errors
 
 ## 🤖 Commands
 

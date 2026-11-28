@@ -318,6 +318,8 @@ The framework and generated scripts target POSIX `sh`. The commands below are no
 
 Everything else (`find` with `-exec`, `cp -R -p`, `grep`, `awk`, `sed`, `printf`, `sort`) uses POSIX options and syntax.
 
+The test suite runs the generated scripts and unit tests with `bash`, `dash`, BusyBox `ash`, OpenBSD `ksh` (`loksh`/`oksh`), `mksh`, `lksh`, `posh`, `yash` and `zsh` on Linux; `sh` on FreeBSD and NetBSD; `ksh` on OpenBSD; `sh`, `bash` and `zsh` on macOS; and BusyBox-w32 on Windows. Legacy shells (`bash` 2.03, `bosh`, `ksh88`, `ksh93s` and GWSH) are not supported.
+
 🐛 Limitations
 --------------
 

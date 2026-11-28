@@ -42,10 +42,11 @@
 ## @depends src/shell/validation/_check_duplicate_functions.sh
 ## @depends src/shell/validation/_validate.sh
 ## @depends src/shell/validation/_validate_positionals.sh
+## @assumes __script__
 _kernel() {
     # Abort before doing anything when the script declares two functions
     # with the same name: command resolution would silently pick one.
-    _check_duplicate_functions "$0"
+    _check_duplicate_functions "${__script__:-$0}"
 
     # Without any argument there is no command to resolve: run the
     # default hook immediately.
@@ -58,11 +59,11 @@ _kernel() {
 
     # Names of the public functions declared by the script. Only these
     # names can be resolved as commands.
-    __commands__="$(_get_functions_names "$0")"
+    __commands__="$(_get_functions_names "${__script__:-$0}")"
 
     # Global (file-level) flags and options apply to every command.
-    __global_flags__="$(_get_flags "$0")"
-    __global_options__="$(_get_options "$0")"
+    __global_flags__="$(_get_flags "${__script__:-$0}")"
+    __global_options__="$(_get_options "${__script__:-$0}")"
 
     # Every option spelling declared by a command. This list recognizes
     # the value that follows a command option before the command owning
@@ -73,7 +74,7 @@ _kernel() {
     # detect a spelling that a global flag or option also claims.
     __command_spellings__=' '
     for __candidate__ in ${__commands__}; do
-        __function_parameters__="$(_get_function_parameters "$0" "${__candidate__}")" || exit 1
+        __function_parameters__="$(_get_function_parameters "${__script__:-$0}" "${__candidate__}")" || exit 1
         if [ -z "${__function_parameters__}" ]; then continue; fi
 
         while IFS="${__unit_separator__}" read -r __kind__ __parameter_name__ __short__ __long__ __constraint__ __default_value__ __required__ __description__; do
@@ -192,7 +193,7 @@ EOF
                 __value__="$1"
                 shift
                 __remaining__=$((__remaining__ - 1))
-                __constraint__="$(_get_constraint "$0" "${__option__}")" || exit 1
+                __constraint__="$(_get_constraint "${__script__:-$0}" "${__option__}")" || exit 1
                 _validate "${__option__}=${__value__}" "${__constraint__}"  || exit 1
                 eval "${__option__}=\"\${__value__}\""
                 __matched__='true'
@@ -281,7 +282,7 @@ EOF
     # `help` is special: it never runs, it displays the help of the
     # command that follows it.
     if [ "${__command__}" = 'help' ]; then
-        _help "$0" "${__help_target__}" || exit $?
+        _help "${__script__:-$0}" "${__help_target__}" || exit $?
         exit 0
     fi
 
@@ -294,7 +295,7 @@ EOF
     # name is checked before any `eval`: a name is a shell identifier,
     # so an untrusted annotation can never inject code.
     __function_parameters__="$(_get_function_parameters \
-        "$0" "${__command__}")" || exit 1
+        "${__script__:-$0}" "${__command__}")" || exit 1
     while IFS="${__unit_separator__}" read -r __kind__ \
           __parameter_name__ __short__ __long__ \
           __constraint__ __default_value__ __required__ \
@@ -399,7 +400,7 @@ EOF
     # command shoedoc, then call the command without positional
     # arguments: commands read their values from named variables.
     __status__=0
-    if ! _validate_positionals "$0" "${__command__}" "$@"; then
+    if ! _validate_positionals "${__script__:-$0}" "${__command__}" "$@"; then
         __status__=1
     else
         "${__command__}" || __status__=$?

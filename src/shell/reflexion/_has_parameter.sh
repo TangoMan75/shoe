@@ -22,7 +22,7 @@ _has_parameter() {
         return 1
     fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
     grep -q "^$2=" "$1"
 }
 

@@ -102,7 +102,7 @@ _set_web_permissions() {
         return 1
     fi
 
-    set -- "$1" "$(realpath -- "$2")"
+    set -- "$1" "$(realpath "$2")"
 
     if [ -z "$1" ]; then
         set -- "$(_get_web_user)" "$2"

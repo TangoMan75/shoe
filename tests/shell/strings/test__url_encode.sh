@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -29,8 +29,8 @@
 src_file="../../../src/shell/strings/_url_encode.sh"
 decode_src="../../../src/shell/strings/_url_decode.sh"
 
-source "${src_file}"
-source "${decode_src}"
+. "${src_file}"
+. "${decode_src}"
 
 #--------------------------------------------------
 # Mock functions

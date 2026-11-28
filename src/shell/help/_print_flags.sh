@@ -20,7 +20,7 @@ _print_flags() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_flags: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" $((${2:-12}-2)) "${3:-}"
+    set -- "$(realpath "$1")" $((${2:-12}-2)) "${3:-}"
 
     __separator__=$(printf '\037')
     __global_flags__=$(_get_flags "$1")
@@ -76,7 +76,13 @@ _print_flags() {
             esac
             __short__="${__short__:-${__name__%"${__name__#?}"}}"
             __long__="${__long__:-${__name__}}"
-            _echo_success "$(printf '  -%s, --%-*s' "${__short__}" "$2" "${__long__}")"
+            if [ "$2" -gt 0 ]; then
+                _echo_success "$(printf "  -%s, --%-${2}s" \
+                    "${__short__}" "${__long__}")"
+            else
+                _echo_success "$(printf '  -%s, --%s' \
+                    "${__short__}" "${__long__}")"
+            fi
             _echo_primary " ${__description__}\n"
         done <<EOF
 ${__records__}

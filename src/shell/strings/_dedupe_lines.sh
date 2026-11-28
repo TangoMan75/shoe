@@ -15,7 +15,7 @@ _dedupe_lines() {
     if [ ! -f "$1" ]; then _echo_error "_dedupe_lines: \"$1\" file not found\n"; return 1; fi
     if [ ! -f "$2" ]; then _echo_error "_dedupe_lines: \"$2\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$(realpath -- "$2")"
+    set -- "$(realpath "$1")" "$(realpath "$2")"
 
     while read -r __substring__; do
         # Source lines are literal text: escape regular expression

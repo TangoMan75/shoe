@@ -15,7 +15,7 @@ _symlink_install(){
     if [ $# -gt 2 ]; then _echo_error "_symlink_install too many arguments ($#)\n"; return 1; fi
     if [ ! -f "$1" ]; then _echo_error "_symlink_install \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is used as a path component under the installation
     # folder, and the commands run through sudo: refuse anything that

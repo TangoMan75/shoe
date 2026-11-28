@@ -20,7 +20,7 @@ _install() {
 
     if [ ! -f "$1" ]; then _echo_error "_install: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}" "${3:-false}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}" "${3:-false}"
 
     if [ "$3" = true ]; then
         _copy_install "$1" "$2" || return 1

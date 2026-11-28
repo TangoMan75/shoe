@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,7 +28,7 @@
 
 kernel_src="../../../src/shell/kernel/_kernel.sh"
 
-source "../../../src/shell/validation/_validate_positionals.sh"
+. "../../../src/shell/validation/_validate_positionals.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -66,7 +66,7 @@ separator=$(printf '\037')
 setup() {
     __kernel_copy__="$(mktemp)"
     sed '/^_kernel "\$@"$/d' "${kernel_src}" > "${__kernel_copy__}"
-    source "${__kernel_copy__}"
+    . "${__kernel_copy__}"
     __records__=''
     __first_records__=''
     __second_records__=''

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,14 +28,14 @@
 
 src_file="../../../src/shell/help/_print_description.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
 _echo_primary() {
-    printf '%*s' "${2:-0}" ''
+    if [ "${2:-0}" -gt 0 ]; then printf "%${2}s" ''; fi
     printf '%b' "$1"
 }
 _echo_warning() { printf '%b' "$1"; }

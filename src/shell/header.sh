@@ -2,6 +2,12 @@
 
 set -e
 
+# Keep the invoked script path: some shells (zsh) change $0 inside functions.
+__script__="${__script__:-$0}"
+
+# zsh applies its own defaults to sh scripts: restore POSIX sh behaviour.
+if [ -n "${ZSH_VERSION:-}" ]; then emulate -R sh; set -e; fi
+
 # This script is based on TangoMan Shoe Shell Microframework
 #
 # This file is distributed under to the MIT license.

@@ -56,7 +56,7 @@ _change_extension() {
     set -- "$1" "$2" "$3" "$4" "$5" "$3/$5.$2"
 
     # Compare resolved paths: "a.txt" and "./a.txt" name the same file.
-    if [ "$(realpath -- "$3")/$5.$2" = "$(realpath -- "$1")" ]; then
+    if [ "$(realpath "$3")/$5.$2" = "$(realpath "$1")" ]; then
         return 0
     fi
 

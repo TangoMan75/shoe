@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,7 +28,9 @@
 
 src_file="../../../src/shell/compatibility/_package_manager.sh"
 
-source "${src_file}"
+. "${src_file}"
+
+. "../../helper/_stub_path.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -54,6 +56,7 @@ __is_termux__=1
 setup() {
     __old_path__="${PATH}"
     __stub_dir__="$(mktemp -d)"
+    _stub_path "${__stub_dir__}"
 }
 
 teardown() {

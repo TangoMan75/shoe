@@ -31,7 +31,7 @@ _load_dotenv() {
         return 1
     fi
 
-    set -- "$1" "$(realpath -- "${2:-.}")"
+    set -- "$1" "$(realpath "${2:-.}")"
 
     if [ -f "$2/.env.$1.local" ]; then
         _load_env "$2/.env.$1.local"

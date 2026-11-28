@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,8 +26,8 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/system/_set_web_permissions.sh"
-source "../../../src/shell/system/_get_web_user.sh"
+. "../../../src/shell/system/_set_web_permissions.sh"
+. "../../../src/shell/system/_get_web_user.sh"
 
 #--------------------------------------------------
 # Mock functions

@@ -13,7 +13,7 @@ _get_functions_names() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_functions_names: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-false}"
+    set -- "$(realpath "$1")" "${2:-false}"
 
     # Matches `name() {`, `name(){`, `name()` alone, `name() { ...; }` on
     # one line and `function name {`.

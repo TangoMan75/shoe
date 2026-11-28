@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,19 +28,19 @@
 
 src_file="../../../src/shell/reflexion/_get_options.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 
 test_get_options_returns_public_options() {
     result="$(_get_options "../../../tests/fixtures/reflexion_test.sh")"
-    expected=$'public_option\nanother_option\nspaced_option'
+    expected=$(printf '%b' 'public_option\nanother_option\nspaced_option')
     assert_equals "${expected}" "${result}"
 }
 

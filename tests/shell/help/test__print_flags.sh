@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,10 +28,10 @@
 
 src_file="../../../src/shell/help/_print_flags.sh"
 
-source "${src_file}"
-source "../../../src/shell/reflexion/_get_flags.sh"
-source "../../../src/shell/reflexion/_get_function_parameters.sh"
-source "../../../src/shell/shoedoc/_get_function_shoedoc.sh"
+. "${src_file}"
+. "../../../src/shell/reflexion/_get_flags.sh"
+. "../../../src/shell/reflexion/_get_function_parameters.sh"
+. "../../../src/shell/shoedoc/_get_function_shoedoc.sh"
 
 #--------------------------------------------------
 # Mock functions

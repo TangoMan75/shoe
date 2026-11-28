@@ -14,7 +14,7 @@ _git_hooks() {
 
     if [ ! -d "${1:-.githooks}" ]; then _echo_error "_git_hooks: \"${1:-.githooks}\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "${1:-.githooks}")" "$(git rev-parse --git-path hooks)"
+    set -- "$(realpath "${1:-.githooks}")" "$(git rev-parse --git-path hooks)"
 
     _echo_info "rm -rf \"$2\"\n"
     rm -rf "$2"

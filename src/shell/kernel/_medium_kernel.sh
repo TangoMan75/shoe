@@ -27,18 +27,19 @@
 ## @depends src/shell/reflexion/_get_options.sh
 ## @depends src/shell/validation/_check_duplicate_functions.sh
 ## @depends src/shell/validation/_validate.sh
+## @assumes __script__
 _medium_kernel() {
     # Abort before doing anything when the script declares two functions
     # with the same name: command resolution would silently pick one.
-    _check_duplicate_functions "$0"
+    _check_duplicate_functions "${__script__:-$0}"
 
     # Without any argument there is no command to resolve: run the
     # default hook immediately.
     if [ $# -lt 1 ]; then _default; exit 0; fi
 
     # Global (file-level) flags and options apply to every command.
-    __global_flags__="$(_get_flags "$0")"
-    __global_options__="$(_get_options "$0")"
+    __global_flags__="$(_get_flags "${__script__:-$0}")"
+    __global_options__="$(_get_options "${__script__:-$0}")"
 
     # Command selected by the command line.
     __command__=''
@@ -97,7 +98,7 @@ _medium_kernel() {
                 shift
                 __remaining__=$((__remaining__ - 1))
                 __constraint__="$(_get_constraint \
-                    "$0" "${__option__}")" || exit 1
+                    "${__script__:-$0}" "${__option__}")" || exit 1
                 _validate "${__option__}=${__value__}" \
                     "${__constraint__}" || exit 1
                 eval "${__option__}=\"\${__value__}\""
@@ -109,7 +110,7 @@ _medium_kernel() {
 
         # A known command is selected. Only one command may be given.
         __matched__='false'
-        for __candidate__ in $(_get_functions_names "$0"); do
+        for __candidate__ in $(_get_functions_names "${__script__:-$0}"); do
             if [ "${__argument__}" != "${__candidate__}" ]; then continue; fi
 
             if [ -z "${__command__}" ]; then
@@ -145,7 +146,7 @@ _medium_kernel() {
 
     # `help` is special: it never runs, it displays the script help
     if [ "${__command__}" = 'help' ]; then
-        _help "$0" '' || exit $?
+        _help "${__script__:-$0}" '' || exit $?
         exit 0
     fi
 

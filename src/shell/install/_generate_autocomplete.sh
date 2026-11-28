@@ -20,7 +20,7 @@ _generate_autocomplete() {
 
     if [ ! -f "$1" ]; then _echo_error "_generate_autocomplete: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias names the completion file created next to the script:
     # refuse anything that could escape that folder.

@@ -27,7 +27,7 @@ _docker_run() {
 
     if [ ! -d "$4" ]; then _echo_error "_docker_run: \"$4\" folder not found\n"; return 1; fi
 
-    set -- "$1" "$2" "$3" "$(realpath -- "$4")"
+    set -- "$1" "$2" "$3" "$(realpath "$4")"
 
     _echo_info "docker run --detach --rm --interactive --tty --volume=\"$4:/home\" --workdir=\"/home\" --name \"$2\" \"$1\" $3\n"
     # shellcheck disable=SC2086

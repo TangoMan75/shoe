@@ -16,7 +16,7 @@ _get_size() {
         return 1
     fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     du -sh "$1"
 }

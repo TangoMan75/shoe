@@ -17,7 +17,7 @@ _print_constants() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_constants: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-12}"
+    set -- "$(realpath "$1")" "${2:-12}"
 
     _echo_warning 'Constants:\n'
     awk -F '=' -v SUCCESS="${_SUCCESS}" -v PRIMARY="${_PRIMARY}" -v INFO="${_INFO}" -v WARNING="${_WARNING}" -v EOL="${_EOL}" \

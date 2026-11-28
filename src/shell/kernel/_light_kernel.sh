@@ -18,10 +18,11 @@
 ## @depends src/shell/hooks/_default.sh
 ## @depends src/shell/reflexion/_get_functions_names.sh
 ## @depends src/shell/validation/_check_duplicate_functions.sh
+## @assumes __script__
 _light_kernel() {
     # Abort before doing anything when the script declares two functions
     # with the same name: command resolution would silently pick one.
-    _check_duplicate_functions "$0"
+    _check_duplicate_functions "${__script__:-$0}"
 
     # Without any argument there is no command to resolve: run the default hook immediately.
     if [ $# -lt 1 ]; then _default; exit 0; fi
@@ -31,7 +32,7 @@ _light_kernel() {
         exit 1
     fi
 
-    for __command__ in $(_get_functions_names "$0"); do
+    for __command__ in $(_get_functions_names "${__script__:-$0}"); do
         if [ "$1" != "${__command__}" ]; then continue; fi
 
         # Optional pre-execution hook, when the script defines one.

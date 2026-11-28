@@ -12,7 +12,7 @@ _get_padding() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_padding: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk -F '=' '
         /^[a-zA-Z0-9_]+=.+$/ { MATCH=$1 }       # matches constants, options and flags

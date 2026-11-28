@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -30,19 +30,19 @@ src_file="../../../src/shell/make/_generate_makefile.sh"
 colors_dir="../../../src/shell/colors"
 shoedoc_dir="../../../src/shell/shoedoc"
 
-source "${colors_dir}/constants_echo_colors.sh"
-source "${colors_dir}/constants_alert_colors.sh"
+. "${colors_dir}/constants_echo_colors.sh"
+. "${colors_dir}/constants_alert_colors.sh"
 for __file__ in "${colors_dir}"/_echo_*.sh "${colors_dir}"/_alert_*.sh; do
-    source "${__file__}"
+    . "${__file__}"
 done
 unset __file__
 
 for __file__ in "${shoedoc_dir}"/*.sh; do
-    source "${__file__}"
+    . "${__file__}"
 done
 unset __file__
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions

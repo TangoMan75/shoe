@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,9 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/git/_list_github.sh"
+. "../../../src/shell/git/_list_github.sh"
+
+. "../../helper/_stub_path.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -47,6 +49,7 @@ _echo_warning() { printf '%s' "$1"; }
 setup() {
     __old_path__="${PATH}"
     __stub_dir__="$(mktemp -d)"
+    _stub_path "${__stub_dir__}"
 
     cat > "${__stub_dir__}/curl" <<'STUB'
 #!/bin/sh

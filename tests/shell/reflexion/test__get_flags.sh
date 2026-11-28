@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,19 +28,19 @@
 
 src_file="../../../src/shell/reflexion/_get_flags.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 
 test_get_flags_returns_public_flags() {
     actual="$(_get_flags "../../../tests/fixtures/reflexion_test.sh")"
-    expected=$'public_flag\nanother_flag'
+    expected=$(printf '%b' 'public_flag\nanother_flag')
     assert_equals "${expected}" "${actual}"
 }
 

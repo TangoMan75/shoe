@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,11 +28,11 @@
 
 src_file="../../../src/shell/help/_print_usage.sh"
 
-source "${src_file}"
-source "../../../src/shell/reflexion/_get_flags.sh"
-source "../../../src/shell/reflexion/_get_options.sh"
-source "../../../src/shell/reflexion/_get_function_parameters.sh"
-source "../../../src/shell/shoedoc/_get_function_shoedoc.sh"
+. "${src_file}"
+. "../../../src/shell/reflexion/_get_flags.sh"
+. "../../../src/shell/reflexion/_get_options.sh"
+. "../../../src/shell/reflexion/_get_function_parameters.sh"
+. "../../../src/shell/shoedoc/_get_function_shoedoc.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -40,7 +40,7 @@ source "../../../src/shell/shoedoc/_get_function_shoedoc.sh"
 
 _echo_error() { printf '%s' "$1"; }
 _echo_info() {
-    printf '%*s' "${2:-0}" ''
+    if [ "${2:-0}" -gt 0 ]; then printf "%${2}s" ''; fi
     printf '%b' "$1"
 }
 _echo_success() { printf '%b' "$1"; }

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,7 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/ssh/_is_gcr_ssh_agent.sh"
+. "../../../src/shell/ssh/_is_gcr_ssh_agent.sh"
 
 #--------------------------------------------------
 # Agents

@@ -93,7 +93,7 @@ _compress() {
         return 1
     fi
 
-    set -- "$1" "$(realpath -- "$2")" "$(realpath -- "${3:-.}")"
+    set -- "$1" "$(realpath "$2")" "$(realpath "${3:-.}")"
 
     #--------------------------------------------------
     # Select archiver

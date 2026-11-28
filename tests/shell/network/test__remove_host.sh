@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,8 +28,8 @@
 
 src_file="../../../src/shell/network/_remove_host.sh"
 
-source "${src_file}"
-source "../../../src/shell/compatibility/_mktemp.sh"
+. "${src_file}"
+. "../../../src/shell/compatibility/_mktemp.sh"
 
 #--------------------------------------------------
 # Mock functions

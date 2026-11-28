@@ -22,7 +22,7 @@ _flash_img() {
 
     if [ ! -f "$1" ]; then _echo_error "_flash_img: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2" "${3:-false}"
+    set -- "$(realpath "$1")" "$2" "${3:-false}"
 
     if [ "$3" = true ]; then
         # fastboot flash <partition> [ <filename> ]

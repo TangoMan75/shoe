@@ -17,7 +17,7 @@ _print_infos() {
 
     if [ ! -f "$1" ]; then _echo_error "_print_infos: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     __annotations__=$(_get_script_shoedoc "$1")
 

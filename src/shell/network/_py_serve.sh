@@ -18,7 +18,7 @@ _py_serve() {
 
     if [ ! -d "$1" ]; then _echo_error "_py_serve: \"$1\" folder not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-127.0.0.1}" "${3:-8080}"
+    set -- "$(realpath "$1")" "${2:-127.0.0.1}" "${3:-8080}"
 
     _echo_info "python3 -m http.server --directory \"$1\" --bind \"$2\" \"$3\"\n"
     python3 -m http.server --directory "$1" --bind "$2" "$3"

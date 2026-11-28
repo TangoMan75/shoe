@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,8 +28,8 @@
 
 src_file="../../../src/shell/install/_copy_install.sh"
 
-source "${src_file}"
-source "../../../src/shell/validation/_validate_alias.sh"
+. "${src_file}"
+. "../../../src/shell/validation/_validate_alias.sh"
 
 #--------------------------------------------------
 # Mock functions

@@ -15,7 +15,7 @@ _docker_compose_start() {
     if [ $# -eq 2 ]; then
         if [ ! -f "$1" ]; then _echo_error "_docker_compose_start: \"$1\" file not found\n"; return 1; fi
         if [ ! -f "$2" ]; then _echo_error "_docker_compose_start: \"$2\" file not found\n"; return 1; fi
-        set -- "$(realpath -- "$1")" "$(realpath -- "$2")"
+        set -- "$(realpath "$1")" "$(realpath "$2")"
 
         _echo_info "$(_docker_compose) --file \"$1\" --env-file \"$2\" up --detach --remove-orphans\n"
         $(_docker_compose) --file "$1" --env-file "$2" up --detach --remove-orphans
@@ -25,7 +25,7 @@ _docker_compose_start() {
 
     if [ $# -eq 1 ]; then
         if [ ! -f "$1" ]; then _echo_error "_docker_compose_start: \"$1\" file not found\n"; return 1; fi
-        set -- "$(realpath -- "$1")"
+        set -- "$(realpath "$1")"
 
         _echo_info "$(_docker_compose) --file \"$1\" up --detach --remove-orphans\n"
         $(_docker_compose) --file "$1" up --detach --remove-orphans

@@ -20,7 +20,7 @@ _sf_test() {
 
     if [ ! -f "$1" ]; then _echo_error "_sf_tests: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     _echo_info "php -d memory-limit=-1 \"$(_phpunit)\" --stop-on-failure --testdox \"$1\"\n"
     php -d memory-limit=-1 "$(_phpunit)" --stop-on-failure --testdox "$1"

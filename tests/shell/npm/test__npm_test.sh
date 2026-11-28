@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,7 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/npm/_npm_test.sh"
+. "../../../src/shell/npm/_npm_test.sh"
 
 #--------------------------------------------------
 # Mock functions

@@ -5,8 +5,8 @@
 ## @namespace src/shell/install
 ## @requires basename
 ## @depends src/shell/install/_uninstall.sh
-## @assumes ALIAS
+## @assumes ALIAS __script__
 self_uninstall() {
-    _uninstall "$0" "${ALIAS:-$(basename "$0" .sh)}"
+    _uninstall "${__script__:-$0}" "${ALIAS:-$(basename "${__script__:-$0}" .sh)}"
 }
 

@@ -12,7 +12,7 @@ _get_script_shoedoc() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_script_shoedoc: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     awk '
         /^##/ { annotation=annotation$0"\n" }

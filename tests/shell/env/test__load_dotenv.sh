@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,8 +26,8 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/env/_load_dotenv.sh"
-source "../../../src/shell/env/_load_env.sh"
+. "../../../src/shell/env/_load_dotenv.sh"
+. "../../../src/shell/env/_load_env.sh"
 
 #--------------------------------------------------
 # Mock functions

@@ -13,7 +13,7 @@ _get_constraint() {
 
     if [ ! -f "$1" ]; then _echo_error "_get_constraint: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     awk -F '=' -v NAME="$2" '
     function trim(value) {

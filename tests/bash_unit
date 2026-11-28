@@ -1,4 +1,9 @@
-#!/usr/bin/env bash
+#!/bin/sh
+
+# Run under zsh sh emulation: the native zsh `status` variable is read-only.
+if [ -n "${ZSH_VERSION:-}" ] && [ -z "${BASH_UNIT_ZSH_EMULATED:-}" ]; then
+  BASH_UNIT_ZSH_EMULATED=1 exec zsh --emulate sh "$0" "$@"
+fi
 #
 #   bash unit testing enterprise edition framework for professionals
 #   Copyright (C) 2011-2016 Pascal Grange
@@ -15,301 +20,660 @@
 #   Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301  USA
 #
 #  https://github.com/bash-unit/bash_unit
+#
+#  This is the POSIX shell port of bash_unit. It runs under /bin/sh and
+#  under BusyBox ash. Test files must be POSIX shell scripts. See the
+#  "POSIX port" section of README.adoc for the behavior differences.
 
-# shellcheck disable=2317  # Ignore unreachable - most function are not called.
-# shellcheck disable=2329  # Ignore unreachable - most function are not called.
-# shellcheck disable=2155  # Ignore Declare and assign separately
-# spellchecker: ignore NOCOLOR SHUF
+# shellcheck disable=2034  # Globals are used across functions.
+# shellcheck disable=2086  # Word splitting is intentional for name lists.
+# shellcheck disable=2329  # Assertions are called by test files.
+# shellcheck disable=2030,2031  # The test name is assigned in the subshell that runs run_test.
 
-VERSION=v2.3.3
+VERSION=v3.0.0
 
-ESCAPE=$(printf "\033")
+ESCAPE=$(command printf '\033')
 NOCOLOR="${ESCAPE}[0m"
 RED="${ESCAPE}[91m"
 GREEN="${ESCAPE}[92m"
 YELLOW="${ESCAPE}[93m"
 BLUE="${ESCAPE}[94m"
 
-# Make bash_unit immune to some basic unix commands faking
-CAT="$(type -P cat)"
-SED="$(type -P sed)"
-GREP="$(type -P grep)"
-RM="$(type -P rm)"
-SHUF="$(type -P sort) -R"
+# Literal UTF-8 check mark and ballot X, so that printf does not need the
+# non-POSIX \u escape.
+CHECKMARK=$(command printf '%b' '\342\234\223')
+BALLOT_X=$(command printf '%b' '\342\234\227')
+
+# Default IFS (space, tab, newline) as a literal string. Test files may set
+# IFS for their own purposes, so every internal loop over a name list must
+# use this value instead of the caller's IFS.
+__bu_default_ifs='
+   '
+
+# Directories created by fake(). They must not be searched when bash_unit
+# resolves its own helpers, otherwise a nested bash_unit would run the fake
+# cat or sed instead of the real command.
+BASH_UNIT_FAKE_DIRS=${BASH_UNIT_FAKE_DIRS:-}
+
+__bu_is_fake_dir() {
+  __bu_ifd_dir=$1
+  __bu_ifd_ifs=$IFS
+  IFS=:
+  for __bu_ifd_known in ${BASH_UNIT_FAKE_DIRS:-}; do
+    if [ "$__bu_ifd_known" = "$__bu_ifd_dir" ]; then
+      IFS=$__bu_ifd_ifs
+      return 0
+    fi
+  done
+  IFS=$__bu_ifd_ifs
+  return 1
+}
+
+# Find the real executable, ignoring shell functions. This mirrors bash's
+# type -P and keeps bash_unit working when a test fakes cat, sed, or grep.
+__bu_find_command() {
+  __bu_fc_name=$1
+  __bu_fc_ifs=$IFS
+  IFS=:
+  for __bu_fc_dir in ${PATH:-}; do
+    [ -n "$__bu_fc_dir" ] || __bu_fc_dir=.
+    __bu_is_fake_dir "$__bu_fc_dir" && continue
+    if [ -f "$__bu_fc_dir/$__bu_fc_name" ] &&
+       [ -x "$__bu_fc_dir/$__bu_fc_name" ]; then
+      command printf '%s\n' "$__bu_fc_dir/$__bu_fc_name"
+      IFS=$__bu_fc_ifs
+      return 0
+    fi
+  done
+  IFS=$__bu_fc_ifs
+  return 1
+}
+
+CAT=$(__bu_find_command cat) || CAT='cat'
+SED=$(__bu_find_command sed) || SED='sed'
+GREP=$(__bu_find_command grep) || GREP='grep'
+RM=$(__bu_find_command rm) || RM='rm'
+AWK=$(__bu_find_command awk) || AWK='awk'
+SORT=$(__bu_find_command sort) || SORT='sort'
+MKDIR=$(__bu_find_command mkdir) || MKDIR='mkdir'
+CHMOD=$(__bu_find_command chmod) || CHMOD='chmod'
+MKTEMP=$(__bu_find_command mktemp) || MKTEMP=
+export CAT SED GREP RM AWK SORT
+
+__bu_mktemp_dir() {
+  if [ -n "$MKTEMP" ]; then
+    "$MKTEMP" -d "${TMPDIR:-/tmp}/bash_unit.XXXXXX"
+  else
+    __bu_md_counter=0
+    while :; do
+      __bu_md_counter=$((__bu_md_counter + 1))
+      __bu_md_dir="${TMPDIR:-/tmp}/bash_unit.$$.$__bu_md_counter"
+      if (umask 077; "$MKDIR" "$__bu_md_dir") 2>/dev/null; then
+        command printf '%s\n' "$__bu_md_dir"
+        return 0
+      fi
+      if [ ! -e "$__bu_md_dir" ]; then
+        return 1
+      fi
+    done
+  fi
+}
+
+__bu_md_counter=0
+__bu_mt_counter=0
+
+BASH_UNIT_TMP_DIR=$(__bu_mktemp_dir) || {
+  command printf '%s\n' "bash_unit: cannot create temporary directory" >&2
+  exit 1
+}
+# shellcheck disable=2064  # Expand now, not when the trap runs.
+trap "$RM -rf \"$BASH_UNIT_TMP_DIR\"" 0
 
 # Store the number of tests run in a file so that the value is available
-# from the parent process. This will become an issue if we start considering
-# parallel test execution in the future.
-TEST_COUNT_FILE="$(mktemp)"
-# shellcheck disable=2064 # Use single quotes, expands now, not when signaled.
-trap "$RM  -f \"$TEST_COUNT_FILE\"" EXIT
+# from the parent process.
+TEST_COUNT_FILE="$BASH_UNIT_TMP_DIR/test_count"
+: > "$TEST_COUNT_FILE"
+
+__bu_mktemp() {
+  if [ -n "$MKTEMP" ]; then
+    "$MKTEMP" "$BASH_UNIT_TMP_DIR/file.XXXXXX"
+  else
+    # Create a directory atomically, then a file inside it. The counter
+    # starts at zero in every subshell, so an existing entry is simply
+    # skipped.
+    __bu_mt_counter=0
+    while :; do
+      __bu_mt_counter=$((__bu_mt_counter + 1))
+      __bu_mt_dir="$BASH_UNIT_TMP_DIR/entry.$$.$__bu_mt_counter"
+      if (umask 077; "$MKDIR" "$__bu_mt_dir") 2>/dev/null; then
+        __bu_mt_file="$__bu_mt_dir/file"
+        : > "$__bu_mt_file" || return 1
+        command printf '%s\n' "$__bu_mt_file"
+        return 0
+      fi
+      if [ ! -e "$__bu_mt_dir" ]; then
+        return 1
+      fi
+    done
+  fi
+}
+
+# Tests defined at run time (for example with eval) cannot be found by
+# reading the test file. Such tests must call register_test.
+BASH_UNIT_REGISTERED_TESTS=""
+register_test() {
+  [ $# -gt 0 ] || return 1
+  BASH_UNIT_REGISTERED_TESTS="${BASH_UNIT_REGISTERED_TESTS}$1
+"
+}
 
 fail() {
-  local message=${1:-}
-  local stdout=${2:-}
-  local stderr=${3:-}
+  __bu_fail_message=${1:-}
+  __bu_fail_stdout=${2:-}
+  __bu_fail_stderr=${3:-}
 
-  # shellcheck disable=2154
-  notify_test_failed "$__bash_unit_current_test__"
-  notify_message "$message"
-  [[ -n "$stdout" ]] && [ -s "$stdout" ] && notify_stdout < "$stdout"
-  [[ -n "$stderr" ]] && [ -s "$stderr" ] && notify_stderr < "$stderr"
+  notify_test_failed "${__bash_unit_current_test__:-}"
+  notify_message "$__bu_fail_message"
+  if [ -n "$__bu_fail_stdout" ] && [ -s "$__bu_fail_stdout" ]; then
+    notify_stdout < "$__bu_fail_stdout"
+  fi
+  if [ -n "$__bu_fail_stderr" ] && [ -s "$__bu_fail_stderr" ]; then
+    notify_stderr < "$__bu_fail_stderr"
+  fi
 
-  stacktrace | notify_stack
-  # Exit with special code 99 to signal that notify_test_failed was already called
+  # Exit with special code 99 to signal that notify_test_failed was
+  # already called. Stack traces are not available in POSIX sh.
   exit 99
 }
 
+# shellcheck disable=2016  # $status is expanded by the child shell in _assert_expression.
 assert() {
-  local assertion=$1
-  local message=${2:-}
-
   _assert_expression \
-    "$assertion" \
-    "[ \$status == 0 ]" \
-    "\"$message\""
+    "$1" \
+    '[ "$status" -eq 0 ]' \
+    "\"${2:-}\""
 }
 
+# shellcheck disable=2016  # $status is expanded by the child shell in _assert_expression.
 assert_fails() {
-  local assertion=$1
-  local message=${2:-}
-
   _assert_expression \
-    "$assertion" \
-    "[ \$status != 0 ]" \
-    "\"$message\""
+    "$1" \
+    '[ "$status" -ne 0 ]' \
+    "\"${2:-}\""
 }
 
 assert_fail() {
-  #deprecated, use assert_fails instead
+  # Deprecated, use assert_fails instead.
   assert_fails "$@"
 }
 
 assert_status_code() {
-  local expected_status=$1
-  local assertion="$2"
-  local message="${3:-}"
+  __bu_asc_expected_status=$1
+  __bu_asc_assertion=$2
+  __bu_asc_message=${3:-}
 
   _assert_expression \
-    "$assertion" \
-    "[ \$status == $expected_status ]" \
-    "\"$message\" expected status code $expected_status but was \$status"
+    "$__bu_asc_assertion" \
+    "[ \"\$status\" = \"$__bu_asc_expected_status\" ]" \
+    "\"$__bu_asc_message\" expected status code $__bu_asc_expected_status but was \$status"
 }
 
 _assert_expression() {
-  local assertion=$1
-  local condition=$2
-  local message=$3
+  __bu_ae_assertion=$1
+  __bu_ae_condition=$2
+  __bu_ae_message=$3
   (
-    local stdout=$(mktemp)
-    local stderr=$(mktemp)
-    # shellcheck disable=2064 # Use single quotes, expands now, not when signaled.
-    trap "$RM  -f \"$stdout\" \"$stderr\"" EXIT
+    __bu_ae_stdout=$(__bu_mktemp) || exit 1
+    __bu_ae_stderr=$(__bu_mktemp) || exit 1
+    # shellcheck disable=2064  # Expand now, not when the trap runs.
+    trap "$RM -f \"$__bu_ae_stdout\" \"$__bu_ae_stderr\"" 0
 
-    local status
-    eval "($assertion)" >"$stdout" 2>"$stderr" && status=$? || status=$?
-    if ! eval "$condition"
-    then
-      fail "$(eval echo "$message")" "$stdout" "$stderr"
+    status=0
+    eval "($__bu_ae_assertion)" >"$__bu_ae_stdout" 2>"$__bu_ae_stderr" ||
+      status=$?
+    if ! eval "$__bu_ae_condition"; then
+      # Replicate the original eval echo: expand the message then join
+      # its words with single spaces.
+      eval "set -- $__bu_ae_message"
+      __bu_ae_expanded=
+      __bu_ae_first=1
+      for __bu_ae_word in "$@"; do
+        if [ "$__bu_ae_first" -eq 1 ]; then
+          __bu_ae_expanded=$__bu_ae_word
+          __bu_ae_first=0
+        else
+          __bu_ae_expanded="$__bu_ae_expanded $__bu_ae_word"
+        fi
+      done
+      fail "$__bu_ae_expanded" "$__bu_ae_stdout" "$__bu_ae_stderr"
     fi
   ) || exit $?
 }
 
 assert_equals() {
-  local expected=$1
-  local actual=$2
-  local message=${3:-}
-  [[ -z $message ]] || message="$message\n"
+  __bu_ae_expected=$1
+  __bu_ae_actual=$2
+  __bu_ae_message=${3:-}
+  [ -z "$__bu_ae_message" ] || __bu_ae_message="$__bu_ae_message\n"
 
-  if [ "$expected" != "$actual" ]
-  then
-    fail "$message expected [$expected] but was [$actual]"
+  if [ "$__bu_ae_expected" != "$__bu_ae_actual" ]; then
+    fail "$__bu_ae_message expected [$__bu_ae_expected] but was [$__bu_ae_actual]"
   fi
 }
 
 assert_not_equals() {
-  local unexpected=$1
-  local actual=$2
-  local message=${3:-}
-  [[ -z $message ]] || message="$message\n"
+  __bu_ane_unexpected=$1
+  __bu_ane_actual=$2
+  __bu_ane_message=${3:-}
+  [ -z "$__bu_ane_message" ] || __bu_ane_message="$__bu_ane_message\n"
 
-  [ "$unexpected" != "$actual" ] || \
-    fail "$message expected different value than [$unexpected] but was the same"
+  [ "$__bu_ane_unexpected" != "$__bu_ane_actual" ] ||
+    fail "$__bu_ane_message expected different value than [$__bu_ane_unexpected] but was the same"
+}
+
+# POSIX awk uses ERE, like bash's =~ operator. RS is set to an unlikely
+# control character so that the whole string is matched as one record.
+# shellcheck disable=2016  # The awk program reads the regex from ENVIRON.
+__bu_regex_matches() {
+  __bu_rm_actual=$1
+  __bu_rm_regex=$2
+  if [ -z "$__bu_rm_actual" ]; then
+    BU_RE=$__bu_rm_regex "$AWK" \
+      'BEGIN { exit(("" ~ ENVIRON["BU_RE"]) ? 0 : 1) }'
+  else
+    command printf '%s' "$__bu_rm_actual" | \
+      BU_RE=$__bu_rm_regex "$AWK" '
+        BEGIN { RS = "\001" }
+        $0 ~ ENVIRON["BU_RE"] { found = 1 }
+        END { exit(found ? 0 : 1) }
+      '
+  fi
 }
 
 assert_matches() {
-  local expected=$1
-  local actual=$2
-  local message=${3:-}
-  [[ -z $message ]] || message="$message\n"
+  __bu_am_regex=$1
+  __bu_am_actual=$2
+  __bu_am_message=${3:-}
+  [ -z "$__bu_am_message" ] || __bu_am_message="$__bu_am_message\n"
 
-  if [[ ! "${actual}" =~ ${expected} ]]; then
-    fail "$message expected regex [$expected] to match [$actual]"
+  if ! __bu_regex_matches "$__bu_am_actual" "$__bu_am_regex"; then
+    fail "$__bu_am_message expected regex [$__bu_am_regex] to match [$__bu_am_actual]"
   fi
 }
 
 assert_not_matches() {
-  local unexpected=$1
-  local actual=$2
-  local message=${3:-}
-  [[ -z $message ]] || message="$message\n"
+  __bu_anm_regex=$1
+  __bu_anm_actual=$2
+  __bu_anm_message=${3:-}
+  [ -z "$__bu_anm_message" ] || __bu_anm_message="$__bu_anm_message\n"
 
-  if [[ "${actual}" =~ ${unexpected} ]]; then
-    fail "$message expected regex [$unexpected] should not match but matched [$actual]"
+  if __bu_regex_matches "$__bu_anm_actual" "$__bu_anm_regex"; then
+    fail "$__bu_anm_message expected regex [$__bu_anm_regex] should not match but matched [$__bu_anm_actual]"
+  fi
+}
+
+__bu_is_number() {
+  [ "$1" -eq "$1" ] 2>/dev/null
+}
+
+__bu_abs() {
+  if [ "$1" -lt 0 ]; then
+    command printf '%s\n' "$((0 - $1))"
+  else
+    command printf '%s\n' "$1"
   fi
 }
 
 assert_within_delta() {
-  function abs() {
-    local value=$1
-    local sign=$(( value < 0 ? -1 : 1 ))
-    echo $((value * sign))
-  }
-  function is_number() {
-    local value=$1
-    test "$value" -eq "$value" 2>/dev/null
-  }
-  local expected=$1
-  local actual=$2
-  local max_delta=$3
-  assert "is_number $expected" "$message expected value [$expected] is not a number"
-  assert "is_number $actual" "$message actual value [$actual] is not a number"
-  assert "is_number $max_delta" "$message max_delta [$max_delta] is not a number"
-  local message=${4:-}
-  [[ -z $message ]] || message="$message\n"
+  __bu_awd_expected=$1
+  __bu_awd_actual=$2
+  __bu_awd_max_delta=$3
+  __bu_awd_message=${4:-}
+  [ -z "$__bu_awd_message" ] || __bu_awd_message="$__bu_awd_message\n"
 
-  local actual_delta="$(abs $((expected - actual)))"
+  assert "__bu_is_number $__bu_awd_expected" \
+    "$__bu_awd_message expected value [$__bu_awd_expected] is not a number"
+  assert "__bu_is_number $__bu_awd_actual" \
+    "$__bu_awd_message actual value [$__bu_awd_actual] is not a number"
+  assert "__bu_is_number $__bu_awd_max_delta" \
+    "$__bu_awd_message max_delta [$__bu_awd_max_delta] is not a number"
 
-  if (( actual_delta > max_delta )); then
-    fail "$message expected value [$expected] to match [$actual] with a maximum delta of [$max_delta]"
+  __bu_awd_actual_delta=$(__bu_abs "$((__bu_awd_expected - __bu_awd_actual))")
+
+  if [ "$__bu_awd_actual_delta" -gt "$__bu_awd_max_delta" ]; then
+    fail "$__bu_awd_message expected value [$__bu_awd_expected] to match [$__bu_awd_actual] with a maximum delta of [$__bu_awd_max_delta]"
   fi
 }
 
 assert_no_diff() {
-  local expected=$1
-  local actual=$2
-  local message=${3:-}
-  [[ -z "$message" ]] || message="$message\n"
+  __bu_and_expected=$1
+  __bu_and_actual=$2
+  __bu_and_message=${3:-}
+  [ -z "$__bu_and_message" ] || __bu_and_message="$__bu_and_message\n"
 
-  assert "diff '${expected}' '${actual}'"  \
-    "$message expected '${actual}' to be identical to '${expected}' but was different"
+  assert "diff '$__bu_and_expected' '$__bu_and_actual'" \
+    "$__bu_and_message expected '$__bu_and_actual' to be identical to '$__bu_and_expected' but was different"
+}
+
+# Define a shell function in the current shell and an executable wrapper in a
+# temporary directory prepended to PATH. The function is used by the current
+# shell and its subshells; the wrapper is used by child processes (for
+# example sh -c ps). Shell functions passed as replacement code are not
+# available to child processes.
+__bu_write_fake_wrapper() {
+  __bu_wfw_command=$1
+  __bu_wfw_code=$2
+  __bu_wfw_dir="$BASH_UNIT_TMP_DIR/fake_bin"
+  __bu_wfw_file="$__bu_wfw_dir/$__bu_wfw_command"
+
+  "$MKDIR" -p "$__bu_wfw_dir" || return 1
+  {
+    command printf '%s\n' '#!/bin/sh'
+    command printf '%s\n' 'FAKE_PARAMS="$*"'
+    command printf '%s\n' 'FAKE_PARAMS_COUNT=$#'
+    command printf '%s\n' "$__bu_wfw_code"
+  } > "$__bu_wfw_file" || return 1
+  "$CHMOD" +x "$__bu_wfw_file" || return 1
+}
+
+# A fake whose PATH wrapper cannot be written still works in the current
+# shell, but child processes will not see it. Never fail silently.
+__bu_fake_wrapper_warning() {
+  command printf '%s\n' "bash_unit: could not install a PATH wrapper for fake '$__bu_fake_command'; child processes will not use this fake" >&2
+  return 1
 }
 
 fake() {
-  local command=$1
+  __bu_fake_command=$1
   shift
-  if [ $# -gt 0 ]
-  then
-    eval "function $command() { export FAKE_PARAMS=(\"\$@\") ; $* ; }"
-  else
-    eval "function $command() { echo \"$($CAT)\" ; }"
-  fi
-  export -f "${command?}"
-}
 
-stacktrace() {
-  local i=1
-  while [ -n "${BASH_SOURCE[$i]:-}" ]
-  do
-    echo "${BASH_SOURCE[$i]}:${BASH_LINENO[$((i-1))]}:${FUNCNAME[$i]}()"
-    i=$((i + 1))
-  done | "$GREP" -v "^$BASH_SOURCE"
+  if [ $# -gt 0 ]; then
+    __bu_fake_code=$*
+    eval "$__bu_fake_command() { FAKE_PARAMS=\"\$*\"; FAKE_PARAMS_COUNT=\$#; $__bu_fake_code; }"
+    __bu_write_fake_wrapper "$__bu_fake_command" "$__bu_fake_code" ||
+      __bu_fake_wrapper_warning
+  else
+    __bu_fake_stdin=$(__bu_mktemp) || return 1
+    "$CAT" > "$__bu_fake_stdin" || return 1
+    eval "$__bu_fake_command() { FAKE_PARAMS=\"\$*\"; FAKE_PARAMS_COUNT=\$#; \"\$CAT\" \"$__bu_fake_stdin\"; }"
+    __bu_write_fake_wrapper "$__bu_fake_command" "\"$CAT\" \"$__bu_fake_stdin\"" ||
+      __bu_fake_wrapper_warning
+  fi
+
+  case ":${BASH_UNIT_FAKE_DIRS:-}:" in
+    *":$BASH_UNIT_TMP_DIR/fake_bin:"*) ;;
+    *)
+      BASH_UNIT_FAKE_DIRS="${BASH_UNIT_FAKE_DIRS:+$BASH_UNIT_FAKE_DIRS:}$BASH_UNIT_TMP_DIR/fake_bin"
+      export BASH_UNIT_FAKE_DIRS
+      ;;
+  esac
+
+  case ":${PATH:-}:" in
+    *":$BASH_UNIT_TMP_DIR/fake_bin:"*) ;;
+    *)
+      PATH="$BASH_UNIT_TMP_DIR/fake_bin:${PATH:-}"
+      export PATH
+      ;;
+  esac
 }
 
 run_test_suite() {
-  local failure=0
+  # Parsing the source also finds function-looking text in here-documents
+  # and comments. Keep only names that are really defined in this shell.
+  # A test file may change IFS: internal name lists always use the default.
+  __bu_rts_saved_ifs=$IFS
+  IFS=$__bu_default_ifs
 
-  if run_setup_suite
-  then
+  __bu_rts_candidates=$(
+    {
+      __bu_extract_function_names "$1"
+      command printf '%s' "$BASH_UNIT_REGISTERED_TESTS"
+    } | "$SORT" -u
+  )
+  __bu_collect_functions
+
+  IFS=$__bu_rts_saved_ifs
+
+  __bu_rts_failure=0
+  if run_setup_suite; then
+    # setup_suite may define new test functions: filter the candidates again.
+    IFS=$__bu_default_ifs
+    __bu_collect_functions
+    IFS=$__bu_rts_saved_ifs
     run_tests
-    failure=$?
+    __bu_rts_failure=$?
   else
-    failure=1
+    __bu_rts_failure=1
   fi
   run_teardown_suite
 
-  return $failure
+  return $__bu_rts_failure
+}
+
+# Keep only the candidates that are really defined in this shell. This also
+# drops function-looking text found in here-documents and comments.
+__bu_collect_functions() {
+  BASH_UNIT_ALL_FUNCTIONS=""
+  for __bu_cf_candidate in $__bu_rts_candidates; do
+    if command -v "$__bu_cf_candidate" >/dev/null 2>&1; then
+      BASH_UNIT_ALL_FUNCTIONS="${BASH_UNIT_ALL_FUNCTIONS}${__bu_cf_candidate}
+"
+    fi
+  done
+}
+
+__bu_name_in_list() {
+  __bu_nil_name=$1
+  __bu_nil_list=$2
+  __bu_nil_ifs=$IFS
+  IFS=$__bu_default_ifs
+  for __bu_nil_item in $__bu_nil_list; do
+    if [ "$__bu_nil_item" = "$__bu_nil_name" ]; then
+      IFS=$__bu_nil_ifs
+      return 0
+    fi
+  done
+  IFS=$__bu_nil_ifs
+  return 1
 }
 
 run_setup_suite() {
-  if declare -F | "$GREP" ' setup_suite$' >/dev/null
-  then
+  if __bu_name_in_list setup_suite "$BASH_UNIT_ALL_FUNCTIONS"; then
     setup_suite
+    return $?
   fi
+  return 0
+}
+
+run_teardown_suite() {
+  if __bu_name_in_list teardown_suite "$BASH_UNIT_ALL_FUNCTIONS"; then
+    teardown_suite
+  fi
+}
+
+# Extract function names from the test file and from the files it sources
+# with . or source. POSIX sh has no way to list the functions defined in the
+# shell, so bash_unit reads the sources. A definition must start a line
+# (possibly indented) or follow a ';' or '{', either name() or function
+# name(). Only the last definition of a line is found when definitions are
+# chained on that line.
+#
+# Sourced files are followed, so tests, setup, teardown and suite hooks
+# defined in a helper file are found too. As in the shell, relative paths
+# are resolved against the current directory. Paths built at run time
+# (variables, command substitution) cannot be followed: functions created
+# that way must call register_test.
+__bu_extract_function_names() {
+  __bu_efn_queue="$BASH_UNIT_TMP_DIR/extract_queue"
+  __bu_efn_seen="$BASH_UNIT_TMP_DIR/extract_seen"
+  : > "$__bu_efn_queue"
+  : > "$__bu_efn_seen"
+  command printf '%s\n' "$1" >> "$__bu_efn_queue"
+
+  while :; do
+    # Take the first queued file that has not been scanned yet.
+    __bu_efn_file=
+    while IFS= read -r __bu_efn_candidate; do
+      if ! "$GREP" -F -x -q "$__bu_efn_candidate" "$__bu_efn_seen" 2>/dev/null; then
+        __bu_efn_file=$__bu_efn_candidate
+        break
+      fi
+    done < "$__bu_efn_queue"
+    [ -n "$__bu_efn_file" ] || break
+    command printf '%s\n' "$__bu_efn_file" >> "$__bu_efn_seen"
+
+    if [ -f "$__bu_efn_file" ]; then
+      {
+        "$SED" -n \
+          -e 's/^[[:space:]]*\(function[[:space:]][[:space:]]*\)\{0,1\}\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*([[:space:]]*).*/\2/p' \
+          -e 's/^[[:space:]]*function[[:space:]][[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\).*/\1/p' \
+          "$__bu_efn_file"
+        "$SED" -n \
+          -e 's/^.*[;{][[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)[[:space:]]*([[:space:]]*).*/\1/p' \
+          "$__bu_efn_file"
+      }
+
+      "$SED" -n \
+        -e 's/^[[:space:]]*\.[[:space:]][[:space:]]*"\([^"]*\)".*/\1/p' \
+        -e 's/^[[:space:]]*\.[[:space:]][[:space:]]*'\''\([^'\'']*\)'\''.*/\1/p' \
+        -e 's/^[[:space:]]*\.[[:space:]][[:space:]]*\([^[:space:];]*\).*/\1/p' \
+        -e 's/^[[:space:]]*source[[:space:]][[:space:]]*"\([^"]*\)".*/\1/p' \
+        -e 's/^[[:space:]]*source[[:space:]][[:space:]]*'\''\([^'\'']*\)'\''.*/\1/p' \
+        -e 's/^[[:space:]]*source[[:space:]][[:space:]]*\([^[:space:];]*\).*/\1/p' \
+        "$__bu_efn_file" | while IFS= read -r __bu_efn_source; do
+          case $__bu_efn_source in
+            ''|*'$'*|*'`'*) continue ;;
+          esac
+          command printf '%s\n' "$__bu_efn_source" >> "$__bu_efn_queue"
+        done
+    fi
+  done
+}
+
+__bu_matches_pattern() {
+  [ -z "$2" ] && return 0
+  BU_NAME=$1 BU_RE=$2 "$AWK" \
+    'BEGIN { exit((ENVIRON["BU_NAME"] ~ ENVIRON["BU_RE"]) ? 0 : 1) }'
+}
+
+shuffle() {
+  # Fisher-Yates shuffle in awk so that it works with BusyBox, where sort
+  # does not support -R and shuf is not available.
+  # shellcheck disable=2016  # The awk program reads the input, not shell variables.
+  "$AWK" '
+    BEGIN { srand() }
+    { lines[++n] = $0 }
+    END {
+      for (i = n; i > 1; i--) {
+        j = int(rand() * i) + 1
+        t = lines[i]; lines[i] = lines[j]; lines[j] = t
+      }
+      for (i = 1; i <= n; i++) print lines[i]
+    }
+  '
 }
 
 maybe_shuffle() {
-  # shellcheck disable=2015  # A && B || C. C may run when A is true.
-  ((randomize)) && $SHUF || $CAT
+  if [ "$randomize" -eq 1 ]; then
+    shuffle
+  else
+    "$CAT"
+  fi
+}
+
+count() {
+  if [ -z "$1" ]; then
+    command printf '0\n'
+  else
+    command printf '%s\n' "$1" | "$AWK" 'NF { n++ } END { print n + 0 }'
+  fi
 }
 
 run_tests() {
-  local failure=0
+  __bu_rt_saved_ifs=$IFS
+  IFS=$__bu_default_ifs
+  __bu_rt_failure=0
 
-  local all_functions=$(set)
-
-  local pending_tests=$(echo "$all_functions" | "$GREP" -E '^(pending|todo).* \(\)' | "$GREP" -E "$test_pattern" | "$GREP" -oE '^[^ ]+')
-  local matched_tests=$(echo "$all_functions" | "$GREP" -E '^test.* \(\)' | "$GREP" -E "$test_pattern")
-
-  if [[ -n "$skip_pattern" ]]
-  then
-    local skipped_tests=$(echo "$matched_tests" | "$GREP" -E "$skip_pattern" | "$GREP" -oE '^[^ ]+')
-    local tests_to_run=$(echo "$matched_tests" | "$GREP" -v -E "$skip_pattern" | "$GREP" -oE '^[^ ]+' | maybe_shuffle)
-  else
-    local skipped_tests=""
-    local tests_to_run=$(echo "$matched_tests" | "$GREP" -oE '^[^ ]+' | maybe_shuffle)
-  fi
-
-  if [[ -z "$tests_to_run" && -z "$pending_tests" && -z "$skipped_tests" ]]
-  then
-    echo "no test found in this file" >&2
-    return 1
-  fi
-
-  local test_count=$(cat "${TEST_COUNT_FILE}")
-  test_count=$((test_count + $(count "$pending_tests") + $(count "$tests_to_run") + $(count "$skipped_tests")))
-  echo "${test_count}" > "${TEST_COUNT_FILE}"
-
-  for pending_test in $pending_tests
-  do
-    notify_test_starting "$pending_test"
-    # A pending or todo test is missing coverage: it must fail the suite.
-    notify_test_failed "$pending_test"
-    failure=1
+  __bu_rt_pending_tests=""
+  __bu_rt_matched_tests=""
+  for __bu_rt_name in $BASH_UNIT_ALL_FUNCTIONS; do
+    case $__bu_rt_name in
+      pending*|todo*)
+        if __bu_matches_pattern "$__bu_rt_name" "$test_pattern"; then
+          __bu_rt_pending_tests="${__bu_rt_pending_tests}${__bu_rt_name}
+"
+        fi
+        ;;
+      test*)
+        if __bu_matches_pattern "$__bu_rt_name" "$test_pattern"; then
+          __bu_rt_matched_tests="${__bu_rt_matched_tests}${__bu_rt_name}
+"
+        fi
+        ;;
+    esac
   done
 
-  for skipped_test in $skipped_tests
-  do
-    notify_test_starting "$skipped_test"
-    notify_test_skipped "$skipped_test"
-  done
-
-  local has_setup=0 has_teardown=0
-  declare -F | "$GREP" ' setup$' >/dev/null && has_setup=1
-  # shellcheck disable=SC2034
-  declare -F | "$GREP" ' teardown$' >/dev/null && has_teardown=1
-
-  for test in $tests_to_run
-  do
-    (
-      local status=0
-      if ((has_setup)) && ! setup
-      then
-        echo "setup failed in ${test}" >&2
-        exit 1
+  if [ -n "$skip_pattern" ]; then
+    __bu_rt_skipped_tests=""
+    __bu_rt_tests_to_run=""
+    for __bu_rt_name in $__bu_rt_matched_tests; do
+      if __bu_matches_pattern "$__bu_rt_name" "$skip_pattern"; then
+        __bu_rt_skipped_tests="${__bu_rt_skipped_tests}${__bu_rt_name}
+"
+      else
+        __bu_rt_tests_to_run="${__bu_rt_tests_to_run}${__bu_rt_name}
+"
       fi
-      trap 'if ((has_teardown)); then teardown || exit 1; fi' EXIT
+    done
+  else
+    __bu_rt_skipped_tests=""
+    __bu_rt_tests_to_run=$__bu_rt_matched_tests
+  fi
 
-      # NOTE: we do *not* want to use the || or && syntax with the subshell
-      # below because it would cause the set -e in run_test to be ignored
-      ( __bash_unit_current_test__="$test" run_test )
-      status=$?
-      exit $status
-    )
-    failure=$(( $? || failure))
+  __bu_rt_tests_to_run=$(command printf '%s' "$__bu_rt_tests_to_run" | maybe_shuffle)
+
+  __bu_rt_test_count=$("$CAT" "$TEST_COUNT_FILE")
+  __bu_rt_test_count=$((__bu_rt_test_count + $(count "$__bu_rt_pending_tests") + $(count "$__bu_rt_tests_to_run") + $(count "$__bu_rt_skipped_tests")))
+  command printf '%s\n' "$__bu_rt_test_count" > "$TEST_COUNT_FILE"
+
+  for __bu_rt_pending_test in $__bu_rt_pending_tests; do
+    notify_test_starting "$__bu_rt_pending_test"
+    notify_test_pending "$__bu_rt_pending_test"
   done
 
-  return $failure
+  for __bu_rt_skipped_test in $__bu_rt_skipped_tests; do
+    notify_test_starting "$__bu_rt_skipped_test"
+    notify_test_skipped "$__bu_rt_skipped_test"
+  done
+
+  __bu_rt_has_setup=0
+  __bu_rt_has_teardown=0
+  __bu_name_in_list setup "$BASH_UNIT_ALL_FUNCTIONS" && __bu_rt_has_setup=1
+  __bu_name_in_list teardown "$BASH_UNIT_ALL_FUNCTIONS" && __bu_rt_has_teardown=1
+
+  for __bu_rt_test in $__bu_rt_tests_to_run; do
+    (
+      # User code (setup, test, teardown) runs with the IFS the test file set.
+      IFS=$__bu_rt_saved_ifs
+      __bu_rt_status=0
+      if [ "$__bu_rt_has_setup" -eq 1 ]; then
+        setup
+      fi
+      trap 'if [ "$__bu_rt_has_teardown" -eq 1 ]; then teardown; fi' 0
+
+      # Do not use || or && with the subshell below: it would disable
+      # set -e inside run_test.
+      ( __bash_unit_current_test__=$__bu_rt_test; run_test )
+      __bu_rt_status=$?
+      exit $__bu_rt_status
+    )
+    __bu_rt_rc=$?
+    __bu_rt_failure=$((__bu_rt_rc || __bu_rt_failure))
+  done
+
+  IFS=$__bu_rt_saved_ifs
+
+  return $__bu_rt_failure
 }
 
 run_test() {
@@ -318,125 +682,110 @@ run_test() {
     set -e
     "$__bash_unit_current_test__"
   )
-  local status=$?
-  if (( status != 0 )); then
-    # Check if fail() was called (exit code 99 means notification already done)
-    if [[ ${status} -ne 99 ]]; then
+  __bu_rt_test_status=$?
+  if [ "$__bu_rt_test_status" -ne 0 ]; then
+    # 99 means fail() already reported the failure.
+    if [ "$__bu_rt_test_status" -ne 99 ]; then
       notify_test_failed "$__bash_unit_current_test__"
     fi
-    # Always exit with 1 for failure
     exit 1
   else
     notify_test_succeeded "$__bash_unit_current_test__"
   fi
 }
 
-run_teardown_suite() {
-  if declare -F | "$GREP" ' teardown_suite$' >/dev/null
-  then
-    teardown_suite
-  fi
-}
-
 usage() {
-  echo "$1" >&2
-  echo "$0 [-f <output format>] [-p <pattern1>] [-p <pattern2>] [-s <skip_pattern1>] [-s <skip_pattern2>] [-r] ... <test_file1> <test_file2> ..." >&2
-  echo >&2
-  echo "Runs tests in test files that match <pattern>s" >&2
-  echo "Test that match the skip patterns are skipped and displayed as SKIPPED" >&2
-  echo "<output format> is optional only supported value is tap" >&2
-  echo "-r to execute test cases in random order" >&2
-  echo "-v to get current version information" >&2
-  echo "See https://github.com/bash-unit/bash_unit" >&2
+  command printf '%s\n' "${1:-}" >&2
+  command printf '%s\n' "$0 [-f <output format>] [-p <pattern1>] [-p <pattern2>] [-s <skip_pattern1>] [-s <skip_pattern2>] [-r] ... <test_file1> <test_file2> ..." >&2
+  command printf '\n' >&2
+  command printf '%s\n' "Runs tests in test files that match <pattern>s" >&2
+  command printf '%s\n' "Test that match the skip patterns are skipped and displayed as SKIPPED" >&2
+  command printf '%s\n' "<output format> is optional only supported value is tap" >&2
+  command printf '%s\n' "-r to execute test cases in random order" >&2
+  command printf '%s\n' "-v to get current version information" >&2
+  command printf '%s\n' "See https://github.com/bash-unit/bash_unit" >&2
   exit 1
 }
 
 # Formatting
 
 pretty_success() {
-  pretty_format "$GREEN" "\u2713" "${1:-}"
+  pretty_format "$GREEN" "$CHECKMARK" "${1:-}"
 }
 
 pretty_warning() {
-  pretty_format "$YELLOW" "\u2717" "${1:-}"
+  pretty_format "$YELLOW" "$BALLOT_X" "${1:-}"
 }
 
 pretty_failure() {
-  pretty_format "$RED" "\u2717" "${1:-}"
+  pretty_format "$RED" "$BALLOT_X" "${1:-}"
 }
 
 pretty_format() {
-  local color="$1"
-  local pretty_symbol="$2"
-  local alt_symbol="${3:-}"
-  local term_utf8=false
-  #env
-  if is_terminal && [[ "${LANG:-}" =~ .*UTF-8.* ]]
-  then
-    term_utf8=true
+  __bu_pf_color=$1
+  __bu_pf_pretty_symbol=$2
+  __bu_pf_alt_symbol=${3:-}
+  __bu_pf_term_utf8=false
+  if is_terminal; then
+    case ${LANG:-} in
+      *UTF-8*) __bu_pf_term_utf8=true ;;
+    esac
   fi
   (
-    $CAT
-    if $term_utf8
-    then
-      echo -en " $pretty_symbol "
-    elif [[ -n "$alt_symbol" ]]; then
-      echo -en " $alt_symbol "
+    "$CAT"
+    if [ "$__bu_pf_term_utf8" = true ]; then
+      command printf ' %s ' "$__bu_pf_pretty_symbol"
+    elif [ -n "$__bu_pf_alt_symbol" ]; then
+      command printf ' %s ' "$__bu_pf_alt_symbol"
     fi
-  ) | color "$color"
+  ) | color "$__bu_pf_color"
 }
 
 color() {
-  _start_color() {
-    if is_terminal ; then echo -en "$color" ; fi
-  }
-  _stop_color() {
-    if is_terminal ; then echo -en "$NOCOLOR" ; fi
-  }
-  local color=$1
+  __bu_color=$1
   shift
-  _start_color
-  if [ $# -gt 0 ]
-  then
-    echo "$*"
-  else
-    $CAT
+  if is_terminal; then
+    command printf '%s' "$__bu_color"
   fi
-  _stop_color
+  if [ $# -gt 0 ]; then
+    command printf '%s\n' "$*"
+  else
+    "$CAT"
+  fi
+  if is_terminal; then
+    command printf '%s' "$NOCOLOR"
+  fi
 }
 
 is_terminal() {
-  [ -t 1 ] || [[ "${FORCE_COLOR:-}" == true ]]
+  [ -t 1 ] || [ "${FORCE_COLOR:-}" = true ]
 }
 
 text_format() {
   notify_suite_starting() {
-    local test_file="$1"
-    echo "Running tests in $test_file"
+    command printf 'Running tests in %s\n' "$1"
   }
   notify_test_starting() {
-    local test="$1"
-    echo -e -n "\tRunning $test ... " | color "$BLUE"
+    command printf '\tRunning %s ... ' "$1" | color "$BLUE"
   }
   notify_test_pending() {
-    echo -n "PENDING" | pretty_warning
-    echo
+    command printf '%s' "PENDING" | pretty_warning
+    command printf '\n'
   }
   notify_test_skipped() {
-    echo -n "SKIPPED" | pretty_warning
-    echo
+    command printf '%s' "SKIPPED" | pretty_warning
+    command printf '\n'
   }
   notify_test_succeeded() {
-    echo -n "SUCCESS" | pretty_success
-    echo
+    command printf '%s' "SUCCESS" | pretty_success
+    command printf '\n'
   }
   notify_test_failed() {
-    echo -n "FAILURE" | pretty_failure
-    echo
+    command printf '%s' "FAILURE" | pretty_failure
+    command printf '\n'
   }
   notify_message() {
-    local message="$1"
-    [[ -z "$message" ]] || printf -- "%b\n" "$message"
+    [ -z "$1" ] || command printf '%b\n' "$1"
   }
 
   notify_stdout() {
@@ -445,52 +794,43 @@ text_format() {
   notify_stderr() {
     "$SED" 's:^:err> :' | color "$RED"
   }
-  notify_stack() {
-    color "$YELLOW"
-  }
   notify_suites_succeeded() {
-    echo -n "Overall result: SUCCESS" | pretty_success
-    echo
+    command printf '%s' "Overall result: SUCCESS" | pretty_success
+    command printf '\n'
   }
   notify_suites_failed() {
-    echo -n "Overall result: FAILURE" | pretty_failure
-    echo
+    command printf '%s' "Overall result: FAILURE" | pretty_failure
+    command printf '\n'
   }
 }
 
 tap_format() {
   notify_suite_starting() {
-    local test_file="$1"
-    echo "# Running tests in $test_file"
+    command printf '# Running tests in %s\n' "$1"
   }
   notify_test_starting() {
     :
   }
   notify_test_pending() {
-    local test="$1"
-    echo -n "ok" | pretty_warning -
-    echo -n "$test" | color "$BLUE"
-    echo " # todo test to be written" | color "$YELLOW"
+    command printf '%s' "ok" | pretty_warning -
+    command printf '%s' "$1" | color "$BLUE"
+    command printf '%s\n' " # todo test to be written" | color "$YELLOW"
   }
   notify_test_skipped() {
-    local test="$1"
-    echo -n "ok" | pretty_warning -
-    echo -n "$test" | color "$BLUE"
-    echo " # skip test not run" | color "$YELLOW"
+    command printf '%s' "ok" | pretty_warning -
+    command printf '%s' "$1" | color "$BLUE"
+    command printf '%s\n' " # skip test not run" | color "$YELLOW"
   }
   notify_test_succeeded() {
-    local test="$1"
-    echo -n "ok" | pretty_success -
-    echo "$test" | color "$BLUE"
+    command printf '%s' "ok" | pretty_success -
+    command printf '%s\n' "$1" | color "$BLUE"
   }
   notify_test_failed() {
-    local test="$1"
-    echo -n "not ok" | pretty_failure -
-    echo "$test" | color "$BLUE"
+    command printf '%s' "not ok" | pretty_failure -
+    command printf '%s\n' "$1" | color "$BLUE"
   }
   notify_message() {
-    local message="$1"
-    [[ -z "$message" ]] || printf -- "%b\n" "$message" | "$SED" -u -e 's/^/# /'
+    [ -z "$1" ] || command printf '%b\n' "$1" | "$SED" -e 's/^/# /'
   }
   notify_stdout() {
     "$SED" 's:^:# out> :' | color "$GREEN"
@@ -498,16 +838,11 @@ tap_format() {
   notify_stderr() {
     "$SED" 's:^:# err> :' | color "$RED"
   }
-  notify_stack() {
-    "$SED" 's:^:# :' | color "$YELLOW"
-  }
   notify_suites_succeeded() {
-    local message="$1"
-    echo "1..$message"
+    command printf '1..%s\n' "$1"
   }
   notify_suites_failed() {
-    local message="$1"
-    echo "1..$message"
+    command printf '1..%s\n' "$1"
   }
 }
 
@@ -521,27 +856,14 @@ quiet_mode() {
   notify_stderr() {
     :
   }
-  notify_stack() {
-    :
-  }
 }
 
 skip_if() {
-  local condition="$1"
-  local pattern="$2"
-  if eval "$condition" >/dev/null 2>&1
-  then
-    skip_pattern="${skip_pattern}${skip_pattern_separator}${pattern}"
+  __bu_si_condition=$1
+  __bu_si_pattern=$2
+  if eval "$__bu_si_condition" >/dev/null 2>&1; then
+    skip_pattern="${skip_pattern}${skip_pattern_separator}${__bu_si_pattern}"
     skip_pattern_separator="|"
-  fi
-}
-
-count() {
-  local tests="$1"
-  if [[ -z "$tests" ]]; then
-    echo 0
-  else
-    echo "$tests" | wc -l
   fi
 }
 
@@ -570,8 +892,8 @@ do
       randomize=1
       ;;
     v)
-      echo "bash_unit $VERSION"
-      exit
+      command printf 'bash_unit %s\n' "$VERSION"
+      exit 0
       ;;
     q)
       verbosity=quiet
@@ -581,12 +903,11 @@ do
       ;;
   esac
 done
-shift $((OPTIND-1))
+shift $((OPTIND - 1))
 
-for test_file in "$@"
-do
-  test -e "$test_file" || usage "file does not exist: $test_file"
-  test -r "$test_file" || usage "can not read file: $test_file"
+for test_file in "$@"; do
+  [ -e "$test_file" ] || usage "file does not exist: $test_file"
+  [ -r "$test_file" ] || usage "can not read file: $test_file"
 done
 
 case "$output_format" in
@@ -601,42 +922,48 @@ case "$output_format" in
     ;;
 esac
 
-if [[ "$verbosity" == quiet ]]
-then
+if [ "$verbosity" = quiet ]; then
   quiet_mode
 fi
 
-#run tests received as parameters
+# Run tests received as parameters.
 failure=0
-echo 0 > "${TEST_COUNT_FILE}"
-for test_file in "$@"
-do
+command printf '0\n' > "$TEST_COUNT_FILE"
+for test_file in "$@"; do
+  # Read the file once. This also supports process substitution paths such
+  # as /dev/fd/63, which cannot be read twice.
+  __bu_main_copy=$(__bu_mktemp) || exit 1
+  "$CAT" "$test_file" > "$__bu_main_copy" || exit 1
+
   notify_suite_starting "$test_file"
   (
-    # Ensure bash_unit will exit with failure
-    # in case of syntax error.
+    # Ensure bash_unit exits with failure in case of a syntax error.
     set -e
 
-    if [[ "${STICK_TO_CWD:-}" != true ]]
-    then
-      cd "$(dirname "$test_file")"
-      # shellcheck disable=1090
-      source "./$(basename "$test_file")"
+    if [ "${STICK_TO_CWD:-}" != true ]; then
+      __bu_main_dir=$(dirname "$test_file")
+      __bu_main_base=$(basename "$test_file")
+      cd "$__bu_main_dir" || exit 1
+      BASH_UNIT_TEST_FILE="$(pwd)/$__bu_main_base"
     else
-      # shellcheck disable=1090
-      source "$test_file"
+      BASH_UNIT_TEST_FILE=$test_file
     fi
+    export BASH_UNIT_TEST_FILE
+
+    # shellcheck disable=1090  # The sourced file is a temporary copy.
+    . "$__bu_main_copy"
     set +e
-    run_test_suite
+    run_test_suite "$__bu_main_copy"
   )
-  failure=$(( $? || failure))
+  __bu_main_rc=$?
+  failure=$((__bu_main_rc || failure))
+  "$RM" -f "$__bu_main_copy"
 done
 
-if ((failure))
-then
-  notify_suites_failed "$(cat "${TEST_COUNT_FILE}")"
+if [ "$failure" -ne 0 ]; then
+  notify_suites_failed "$("$CAT" "$TEST_COUNT_FILE")"
 else
-  notify_suites_succeeded "$(cat "${TEST_COUNT_FILE}")"
+  notify_suites_succeeded "$("$CAT" "$TEST_COUNT_FILE")"
 fi
 
 exit $failure

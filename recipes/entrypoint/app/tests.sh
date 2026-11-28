@@ -8,6 +8,7 @@
 ##
 ## @namespace recipes/entrypoint/app
 ## @requires bash_unit find mktemp rm sort
+## @assumes TEST_SHELL
 ## @depends src/shell/colors/_echo_error.sh
 ## @depends src/shell/colors/_echo_info.sh
 tests() {
@@ -25,11 +26,15 @@ tests() {
         return 1
     fi
 
+    # The test runner defaults to the project shebang shell and can be
+    # pointed at any POSIX shell for the cross-shell compatibility matrix.
+    __shell__="${TEST_SHELL:-sh}"
+
     __status__=0
     while read -r file_path
     do
-        _echo_info "./tests/bash_unit -f tap \"${file_path}\"\n"
-        if ! ./tests/bash_unit -f tap "${file_path}"; then
+        _echo_info "${__shell__} \"./tests/bash_unit\" -f tap \"${file_path}\"\n"
+        if ! "${__shell__}" ./tests/bash_unit -f tap "${file_path}"; then
             __status__=1
         fi
     done < "${__list__}"

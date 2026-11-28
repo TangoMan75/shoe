@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -26,7 +26,7 @@
 #
 # Source code is available here: https://github.com/TangoMan75/shoe
 
-source "../../../src/shell/git/_branch_exists.sh"
+. "../../../src/shell/git/_branch_exists.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -50,7 +50,7 @@ setup() {
     __stub_dir__="$(mktemp -d)"
 
     cat > "${__stub_dir__}/git" <<'STUB'
-#!/bin/bash
+#!/bin/sh
 case "$*" in
     'rev-parse --show-toplevel') printf '%s\n' "${FAKE_TOPLEVEL-/repo}" ;;
     'show-ref --quiet --heads '*) exit "${FAKE_BRANCH_STATUS:-1}" ;;

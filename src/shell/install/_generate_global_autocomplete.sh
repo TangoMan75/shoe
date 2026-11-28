@@ -20,7 +20,7 @@ _generate_global_autocomplete() {
 
     if [ ! -f "$1" ]; then _echo_error "_generate_global_autocomplete: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "${2:-"$(basename "$1" .sh)"}"
+    set -- "$(realpath "$1")" "${2:-"$(basename "$1" .sh)"}"
 
     # The alias is a path component used by sudo: refuse traversal.
     _validate_alias "$2" '_generate_global_autocomplete' || return 1

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,14 +28,14 @@
 
 src_file="../../../src/shell/prompts/_yes_no.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_success() { echo "$1" ; }
-_echo_warning() { echo "$1" ; }
+_echo_success() { printf '%b' "$1"; }
+_echo_warning() { printf '%b' "$1"; }
 
 #--------------------------------------------------
 

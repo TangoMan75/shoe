@@ -30,7 +30,7 @@ _help() {
 
     if [ ! -f "$1" ]; then _echo_error "_help: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")" "$2"
+    set -- "$(realpath "$1")" "$2"
 
     if [ -z "$2" ]; then
         __padding__=$(_get_padding "$1")

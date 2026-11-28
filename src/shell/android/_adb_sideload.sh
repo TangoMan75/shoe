@@ -20,7 +20,7 @@ _adb_sideload() {
 
     if [ ! -f "$1" ]; then _echo_error "_adb_sideload: \"$1\" file not found\n"; return 1; fi
 
-    set -- "$(realpath -- "$1")"
+    set -- "$(realpath "$1")"
 
     _echo_info "adb sideload \"$1\"\n"
     adb sideload "$1"

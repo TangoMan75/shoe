@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,7 +28,9 @@
 
 compose_src="../../../src/shell/docker/_docker_compose.sh"
 
-source "${compose_src}"
+. "${compose_src}"
+
+. "../../helper/_stub_path.sh"
 
 #--------------------------------------------------
 # Mock functions
@@ -44,8 +46,10 @@ docker() { printf '%s\n' "$*"; }
 setup() {
     __old_path__="${PATH}"
     __stub_dir__="$(mktemp -d)"
+    _stub_path "${__stub_dir__}"
     __bin_dir__="${__stub_dir__}/bin"
     mkdir -p "${__bin_dir__}"
+    _stub_path "${__bin_dir__}"
 
     printf '#!/bin/sh\nexit 0\n' > "${__stub_dir__}/docker-compose"
     chmod +x "${__stub_dir__}/docker-compose"
@@ -63,7 +67,7 @@ teardown() {
 test_docker_compose_returns_plugin_when_available() {
     docker() { printf 'usage\n'; return 0; }
     unset -f _docker_compose
-    source "${compose_src}"
+    . "${compose_src}"
 
     assert_equals 'docker compose' "$(_docker_compose)"
 }
@@ -71,7 +75,7 @@ test_docker_compose_returns_plugin_when_available() {
 test_docker_compose_returns_standalone_binary_as_fallback() {
     docker() { return 1; }
     unset -f _docker_compose
-    source "${compose_src}"
+    . "${compose_src}"
     PATH="${__stub_dir__}:${__old_path__}"
 
     assert_equals 'docker-compose' "$(_docker_compose)"
@@ -80,7 +84,7 @@ test_docker_compose_returns_standalone_binary_as_fallback() {
 test_docker_compose_exits_when_no_compose_is_available() {
     docker() { return 1; }
     unset -f _docker_compose
-    source "${compose_src}"
+    . "${compose_src}"
     PATH="${__bin_dir__}"
     __status__=0
     __output__="$(_docker_compose 2>&1)" || __status__=$?

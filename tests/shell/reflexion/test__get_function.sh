@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,19 +28,19 @@
 
 src_file="../../../src/shell/reflexion/_get_function.sh"
 
-source "${src_file}"
+. "${src_file}"
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 
 test_get_function_returns_function_with_annotations() {
     actual="$(_get_function "../../../tests/fixtures/reflexion_test.sh" "public_function")"
-    expected=$'## Public function\n##\n## @namespace tests/fixtures\n## @requires echo\n## @param {str} <ARG> (required) An argument.\npublic_function() {\n    echo "public $1"'
+    expected=$(printf '%b' '## Public function\n##\n## @namespace tests/fixtures\n## @requires echo\n## @param {str} <ARG> (required) An argument.\npublic_function() {\n    echo "public $1"')
     assert_equals "${expected}" "${actual}"
 }
 

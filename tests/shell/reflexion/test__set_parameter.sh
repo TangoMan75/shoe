@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 
 # This file is part of TangoMan Shoe package.
 #
@@ -28,14 +28,14 @@
 
 src_file="../../../src/shell/reflexion/_set_parameter.sh"
 
-source "${src_file}"
-source ../../../src/shell/reflexion/_get_parameter.sh
+. "${src_file}"
+. ../../../src/shell/reflexion/_get_parameter.sh
 
 #--------------------------------------------------
 # Mock functions
 #--------------------------------------------------
 
-_echo_error() { echo "$1" ; }
+_echo_error() { printf '%s' "$1"; }
 
 #--------------------------------------------------
 # Helpers
