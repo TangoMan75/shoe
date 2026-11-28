@@ -52,7 +52,7 @@ Run tests
 > Synopsis:
 > `tests`
 
-- ⚠️ Requires: `bash_unit`, `find`, `mktemp`, `rm`, `sort`
+- ⚠️ Requires: `shellspec`
 
 - 🔗 Depends: `src/shell/colors/_echo_error.sh`, `src/shell/colors/_echo_info.sh`
 

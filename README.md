@@ -85,7 +85,7 @@ By extracting information from your shell scripts, it automatically generates Ma
 
 16. **⚡ Unit Test Coverage:**
 
-**TangoMan Shoe Shell Microframework** codebase is thoroughly covered with _bashunit_ tests, ensuring code quality and reliability.
+**TangoMan Shoe Shell Microframework** codebase is thoroughly covered with _ShellSpec_ tests, ensuring code quality and reliability.
 
 17. **⚡ Command Grouping:**
 
@@ -389,7 +389,7 @@ Optional arguments can be added after these.
 - Sed
 - Shell (ash supported)
 - Docker (dev)
-- bash_unit (dev)
+- ShellSpec (dev)
 - Shellcheck (dev)
 
 🤝 Contributing
@@ -421,7 +421,7 @@ If you like **TangoMan Shoe Shell Microframework** please star, follow or tweet:
 -------------------
 
 - This script was inspired by **Peter Forret** [bashew](https://github.com/pforret/bashew)
-- [bash_unit](https://github.com/pgrange/bash_unit): bash unit testing enterprise edition framework (used for CI/CD)
+- [ShellSpec](https://shellspec.info/): full-featured BDD unit testing framework for all POSIX shells (used for CI/CD)
 - [shellcheck](https://github.com/koalaman/shellcheck): a static analysis tool for shell scripts (used for CI/CD)
 
 👋 Let's Build Your Next Project Together !

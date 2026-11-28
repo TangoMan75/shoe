@@ -1,0 +1,5 @@
+--default-path tests
+--execdir @specfile
+--pattern '*_spec.sh'
+--helperdir tests
+--require spec_helper
