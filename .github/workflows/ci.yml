@@ -1,0 +1,324 @@
+name: CI
+on:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+  # Allows you to run this workflow manually from the Actions tab
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-slim
+    steps:
+    - uses: actions/checkout@v7
+
+    # Build first: lint scans ./build, and most generated scripts are
+    # gitignored, so they only exist once this step has run.
+    - name: Build scripts, documentation and makefiles
+      run: ./entrypoint.sh build
+
+    - name: Check for code quality errors
+      run: ./entrypoint.sh lint
+
+    - name: Check generated files are up to date
+      run: git diff --exit-code
+
+  # https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+  ubuntu:
+    runs-on: ubuntu-slim
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: install Ubuntu dependencies with sudo apt install -y
+      # bsdextrautils provides column, which _docker_status needs to align
+      # its table; the minimal runner image does not ship it.
+      # The lists baked into the runner image go stale and then point at
+      # package versions the mirror has dropped (404 Not Found), so they are
+      # refreshed before installing.
+      run: |
+        sudo apt-get update
+        sudo apt install -y bsdextrautils git gawk
+
+    - name: Install ShellSpec
+      run: |
+        git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+        git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$HOME/.local/shellspec/shellspec" "$HOME/.local/bin/shellspec"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Unit testing with ShellSpec
+      env:
+        TEST_SHELL: sh
+      run: ./entrypoint.sh tests
+
+    - name: Test shoemaker and converter
+      run: |
+        python3 tests/python/test_converter.py
+        python3 tests/python/test_shoemaker.py
+
+  # POSIX shells packaged by Ubuntu. Legacy shells (bash 2.03, bosh,
+  # ksh88, ksh93s and GWSH) are intentionally not supported.
+  linux-shells:
+    runs-on: ubuntu-latest
+    env:
+      LC_ALL: C.UTF-8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - shell: bash
+          package: bash
+        - shell: dash
+          package: dash
+        - shell: sh
+          package: dash
+        - shell: ksh
+          package: ksh
+        - shell: mksh
+          package: mksh
+        - shell: lksh
+          package: mksh
+        - shell: posh
+          package: posh
+        - shell: yash
+          package: yash
+        - shell: zsh
+          package: zsh
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install ${{ matrix.shell }}
+      run: |
+        sudo apt-get update
+        # bsdextrautils provides column, used by _docker_status.
+        sudo apt-get install -y --no-install-recommends \
+          bsdextrautils git gawk openssl python3 "${{ matrix.package }}"
+
+    - name: Install ShellSpec
+      run: |
+        git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+        git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$HOME/.local/shellspec/shellspec" "$HOME/.local/bin/shellspec"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Unit testing with ${{ matrix.shell }}
+      env:
+        TEST_SHELL: ${{ matrix.shell }}
+      run: ./entrypoint.sh tests
+
+  # Alpine ships BusyBox ash as /bin/sh and also packages the BSD and
+  # alternative POSIX shells that Ubuntu does not provide. Yash is
+  # covered by the Ubuntu matrix: the Alpine build cannot run ShellSpec.
+  alpine-shells:
+    runs-on: ubuntu-latest
+    container:
+      image: alpine:latest
+    env:
+      LC_ALL: C.UTF-8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - shell: sh
+          package: busybox
+        - shell: ash
+          package: busybox
+        - shell: dash
+          package: dash
+        - shell: bash
+          package: bash
+        - shell: mksh
+          package: mksh
+        - shell: ksh
+          package: loksh
+        - shell: oksh
+          package: oksh
+        - shell: zsh
+          package: zsh
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Install target shell and dependencies
+      run: |
+        apk add --no-cache \
+          coreutils curl gawk git grep iproute2 openssl procps python3 \
+          sudo util-linux-misc ${{ matrix.package }}
+
+    - name: Install ShellSpec
+      run: |
+        git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+        git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$HOME/.local/shellspec/shellspec" "$HOME/.local/bin/shellspec"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Unit testing with ${{ matrix.shell }}
+      env:
+        TEST_SHELL: ${{ matrix.shell }}
+      run: sh ./entrypoint.sh tests
+
+  # Native BSD shells in a real VM.
+  freebsd:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run tests with FreeBSD sh
+      uses: vmactions/freebsd-vm@v1
+      with:
+        usesh: true
+        prepare: pkg install -y git python3
+        run: |
+          git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+          git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+          SHELLSPEC="$HOME/.local/shellspec/shellspec" \
+            TEST_SHELL=sh sh ./entrypoint.sh tests
+
+  # The NetBSD image does not put its package tools in the default PATH and
+  # its pkgin is not always installed, so the prepare step tries every
+  # package manager it can find. python3 is not needed: the suite skips the
+  # specs that require it.
+  netbsd:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run tests with NetBSD sh
+      uses: vmactions/netbsd-vm@v1
+      with:
+        usesh: true
+        prepare: |
+          if command -v git >/dev/null 2>&1; then
+            exit 0
+          fi
+          # The image does not always put /usr/pkg/bin in PATH, hence the
+          # absolute path first. pkg_add comes last: its mirror list may be
+          # stale, but it is the only tool every NetBSD image ships.
+          if [ -x /usr/pkg/bin/pkgin ]; then
+            /usr/pkg/bin/pkgin -y install git
+          elif command -v pkgin >/dev/null 2>&1; then
+            pkgin -y install git
+          else
+            /usr/sbin/pkg_add git
+          fi
+        run: |
+          git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+          git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+          SHELLSPEC="$HOME/.local/shellspec/shellspec" \
+            TEST_SHELL=sh sh ./entrypoint.sh tests
+
+  openbsd:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Run tests with OpenBSD ksh
+      uses: vmactions/openbsd-vm@v1
+      with:
+        usesh: true
+        prepare: pkg_add git python3
+        run: |
+          git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+          git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+          SHELLSPEC="$HOME/.local/shellspec/shellspec" \
+            TEST_SHELL=ksh sh ./entrypoint.sh tests
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Normalize line endings
+      run: |
+        find . -type f \( -name '*.sh' -o -name '.shellspec' \) \
+          -exec sed -i 's/\r$//' {} +
+
+    - name: Install ShellSpec
+      run: |
+        git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+        git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+
+    - name: Unit testing with ShellSpec
+      env:
+        TEST_SHELL: bash
+      run: |
+        SHELLSPEC="$HOME/.local/shellspec/shellspec" ./entrypoint.sh tests
+
+  # BusyBox-w32 cannot run the full Unix unit suite, but it must run the
+  # generated scripts. The smoke spec checks the built entry points.
+  windows-busybox-w32:
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Normalize line endings
+      shell: bash
+      run: |
+        find . -type f \( -name '*.sh' -o -name '.shellspec' \) \
+          -exec sed -i 's/\r$//' {} +
+
+    - name: Install busybox-w32
+      shell: pwsh
+      run: |
+        # frippery.org answers 403 to the GitHub-hosted runner IP range, with
+        # Invoke-WebRequest as well as with curl. The Chocolatey package
+        # embeds the same official build (Chocolatey verifies its sha256),
+        # so install it from there instead of downloading the binary.
+        choco install busybox --yes --no-progress
+        New-Item -ItemType Directory -Force -Path C:\bin | Out-Null
+        $tools = Join-Path $env:ChocolateyInstall 'lib\busybox\tools'
+        $exe = Join-Path $tools 'busybox.exe'
+        if (-not (Test-Path $exe)) { $exe = Join-Path $tools 'busybox64.exe' }
+        Copy-Item $exe C:\bin\busybox.exe
+        C:\bin\busybox.exe --install C:\bin
+
+    - name: Install ShellSpec
+      shell: pwsh
+      run: git clone --depth 1 --branch 0.28.1 https://github.com/shellspec/shellspec.git C:\shellspec
+
+    - name: Run smoke spec with busybox-w32
+      shell: cmd
+      run: |
+        set "PATH=C:\bin;%PATH%"
+        set "TEST_SHELL=sh"
+        busybox.exe sh C:\shellspec\shellspec --shell sh --format documentation tests/smoke_spec.sh
+
+  macos:
+    runs-on: macos-latest
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: install MacOS dependencies with brew install
+      run: brew install gawk
+
+    - name: Install ShellSpec
+      run: |
+        git clone https://github.com/shellspec/shellspec.git "$HOME/.local/shellspec"
+        git -C "$HOME/.local/shellspec" checkout --detach f2d13f991885ef44e6b54e571e0842222251b111
+        mkdir -p "$HOME/.local/bin"
+        ln -sf "$HOME/.local/shellspec/shellspec" "$HOME/.local/bin/shellspec"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Unit testing with system sh
+      env:
+        TEST_SHELL: sh
+      run: ./entrypoint.sh tests
+
+    - name: Unit testing with bash
+      env:
+        TEST_SHELL: bash
+      run: ./entrypoint.sh tests
+
+    - name: Unit testing with zsh
+      env:
+        TEST_SHELL: zsh
+      run: ./entrypoint.sh tests
